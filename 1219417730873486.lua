@@ -714,6 +714,105 @@ end
             local ScreenGui = fn24("ScreenGui", {Name = "BresxHub_HUD", Parent = playerGui, DisplayOrder = 999999, IgnoreGuiInset = true, ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling})
             if genv2 and type(genv2) == "table" and genv2.BresxHub then genv2.BresxHub.HUD = ScreenGui end
 
+            -- Bottom-corner item status panel. Each row's colors come from its own item's icon art,
+            -- not a shared red/green: owned = full color/brightness, missing = same hue dimmed ~25%.
+            do
+              local itemIcons = {
+                {Name = "Godhuman", Image = "rbxassetid://000000000", Accent = Color3.fromRGB(26, 41, 128)},        -- navy fist art, gold "M" accent ignored (too low-contrast as a fill)
+                {Name = "Cursed Dual Katana", Image = "rbxassetid://000000000", Accent = Color3.fromRGB(139, 61, 196)}, -- purple blades
+                {Name = "Skull Guitar", Image = "rbxassetid://000000000", Accent = Color3.fromRGB(45, 212, 191)},    -- cyan/teal body
+                {Name = "Mirror Fractal", Image = "rbxassetid://000000000", Accent = Color3.fromRGB(176, 196, 222)}  -- chrome/silver-blue gradient
+              }
+              -- FILL: swap the four Image ids above for real rbxassetid uploads of
+              -- Godhuman.webp, Cursed_Dual_Katana_Icon.webp, Skull_Guitar.webp, Mirror_Fractal.webp.
+              -- Upload each through Studio's asset importer (bulk image import) or any decal-upload
+              -- flow you already use, then paste the resulting asset id in place of the zeros.
+
+              local ItemPanel = fn24("Frame", {
+                Name = "ItemStatusPanel",
+                Parent = ScreenGui,
+                AnchorPoint = Vector2.new(1, 1),
+                Position = UDim2.new(1, -14, 1, -14),
+                Size = UDim2.new(0, 230, 0, 44 * #itemIcons + 10),
+                BackgroundColor3 = tbl7.IslandBg,
+                BackgroundTransparency = 0.12,
+                BorderSizePixel = 0,
+                ZIndex = 90
+              })
+              fn24("UICorner", {Parent = ItemPanel, CornerRadius = UDim.new(0, 10)})
+              fn24("UIStroke", {Parent = ItemPanel, Color = tbl7.BorderGlass, Thickness = 1, Transparency = 0.5})
+              fn24("UIListLayout", {Parent = ItemPanel, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder})
+              fn24("UIPadding", {Parent = ItemPanel, PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 5), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6)})
+
+              local function dim(color, factor)
+                return Color3.new(color.R * factor, color.G * factor, color.B * factor)
+              end
+
+              local itemRows = {}
+              for i, item in ipairs(itemIcons) do
+                local row = fn24("Frame", {
+                  Name = item.Name,
+                  Parent = ItemPanel,
+                  LayoutOrder = i,
+                  Size = UDim2.new(1, 0, 0, 38),
+                  BackgroundColor3 = dim(item.Accent, 0.25),
+                  BackgroundTransparency = 0.7,
+                  BorderSizePixel = 0,
+                  ZIndex = 91
+                })
+                fn24("UICorner", {Parent = row, CornerRadius = UDim.new(0, 8)})
+                local rowStroke = fn24("UIStroke", {Parent = row, Color = dim(item.Accent, 0.4), Thickness = 1, Transparency = 0.4})
+                local icon = fn24("ImageLabel", {
+                  Parent = row,
+                  AnchorPoint = Vector2.new(0, 0.5),
+                  Position = UDim2.new(0, 6, 0.5, 0),
+                  Size = UDim2.new(0, 28, 0, 28),
+                  BackgroundTransparency = 1,
+                  Image = item.Image,
+                  ImageColor3 = Color3.new(1, 1, 1),
+                  ImageTransparency = 0.5,
+                  ZIndex = 92
+                })
+                fn24("TextLabel", {
+                  Parent = row,
+                  AnchorPoint = Vector2.new(0, 0.5),
+                  Position = UDim2.new(0, 42, 0.5, 0),
+                  Size = UDim2.new(1, -48, 1, 0),
+                  BackgroundTransparency = 1,
+                  Font = tbl7.FontBody,
+                  Text = item.Name,
+                  TextColor3 = tbl7.TextPure,
+                  TextSize = 13,
+                  TextXAlignment = Enum.TextXAlignment.Left,
+                  ZIndex = 92
+                })
+                itemRows[item.Name] = {Row = row, Stroke = rowStroke, Icon = icon, Accent = item.Accent}
+              end
+
+              local function hasItem(name)
+                local ok, backpack = pcall(function() return ScriptStorage.Backpack end)
+                local ok2, tools = pcall(function() return ScriptStorage.Tools end)
+                return (ok and backpack and backpack[name]) or (ok2 and tools and tools[name]) or false
+              end
+
+              local function refreshItemPanel()
+                for name, refs in pairs(itemRows) do
+                  local owned = hasItem(name)
+                  refs.Row.BackgroundColor3 = dim(refs.Accent, owned and 1 or 0.25)
+                  refs.Row.BackgroundTransparency = owned and 0.25 or 0.7
+                  refs.Stroke.Color = dim(refs.Accent, owned and 1 or 0.4)
+                  refs.Icon.ImageTransparency = owned and 0 or 0.5
+                end
+              end
+
+              task.spawn(function()
+                while ScreenGui.Parent do
+                  pcall(refreshItemPanel)
+                  task.wait(1)
+                end
+              end)
+            end
+
 
             -- Fly: Config.Fly toggles, Config.FlySpeed sets speed (default 300).
             -- AssemblyLinearVelocity driven off camera look vector + WASD, RenderStepped for smooth movement.
