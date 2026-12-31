@@ -24,6 +24,8 @@ local DefaultConfig = {
   HopWhenIdle = false,
   FpsBoost = true,
   FpsCap = 60,
+  Fly = false,
+  FlySpeed = 300,
   RemoveSFX = true,
   BlockAcc = true,
   BlackScreen = false,
@@ -118,7 +120,7 @@ local function installDeathEffectGuard()
   if not deathModule then
     return false
   end
-  local previous = environment.__KsHubDeathEffectGuard
+  local previous = environment.__BresxHubDeathEffectGuard
   if type(previous) == "table" and previous.Module == deathModule then
     return true
   end
@@ -139,7 +141,7 @@ local function installDeathEffectGuard()
     end
     return original(payload, ...)
   end)
-  environment.__KsHubDeathEffectGuard = state
+  environment.__BresxHubDeathEffectGuard = state
   return true
 end
 
@@ -158,9 +160,9 @@ end
         tbl5 = {Team = "Pirates", FastTween = true, AutoHop = true, HopWhenIdle = true, FpsBoost = true, FpsCap = 25, RemoveSFX = true, BlockAcc = false, BlackScreen = false, ["Buy Haki"] = {Skyjump = true, Buso = true, Soru = true, Observation = true}, CursedDualKatana = true, SoulGuitar = true, FarmBoneForx2EXP = false, ["Auto Hop API"] = {RipIndra = true, DoughKing = true, FullMoon = true, Darkbeard = true, SoulReaper = true, CakePrince = true, PirateRaid = true}, WebhookEnabled = false, WebhookUrl = "", WebhookIntervalMinutes = 5}
       end
       do
-        if __ksEnv.__KsHubSfxConn then
-          pcall(function() __ksEnv.__KsHubSfxConn:Disconnect() end)
-          __ksEnv.__KsHubSfxConn = nil
+        if __ksEnv.__BresxHubSfxConn then
+          pcall(function() __ksEnv.__BresxHubSfxConn:Disconnect() end)
+          __ksEnv.__BresxHubSfxConn = nil
         end
         if tbl5.RemoveSFX == true then
           local function destroyIfNeeded(instance)
@@ -176,7 +178,7 @@ end
             end
           end
 
-          __ksEnv.__KsHubSfxConn = workspace.DescendantAdded:Connect(destroyIfNeeded)
+          __ksEnv.__BresxHubSfxConn = workspace.DescendantAdded:Connect(destroyIfNeeded)
 
           for _, descendant in workspace:GetDescendants() do
             destroyIfNeeded(descendant)
@@ -199,8 +201,8 @@ end
         genv2.__ConfigRef = Config
 
         -- Re-execution blocker removed: allows clean reload
-        if type(genv2.__KsHubCleanup) == "function" then
-          pcall(genv2.__KsHubCleanup)
+        if type(genv2.__BresxHubCleanup) == "function" then
+          pcall(genv2.__BresxHubCleanup)
         end
         -- Legacy (pre-rename SkidHub) instance shutdown + data folder migration
         pcall(function()
@@ -244,18 +246,18 @@ end
                 end
               end
             end
-            migrateDir("SkidHub", "KsHub", 0)
+            migrateDir("SkidHub", "BresxHub", 0)
           end
         end)
-        local currentRunId = (tonumber(genv2.__KsHubRunId) or 0) + 1
-        genv2.__KsHubRunId = currentRunId
+        local currentRunId = (tonumber(genv2.__BresxHubRunId) or 0) + 1
+        genv2.__BresxHubRunId = currentRunId
 
-        if genv2.KsHub and genv2.KsHub.HUD then
-          pcall(function() genv2.KsHub.HUD:Destroy() end)
+        if genv2.BresxHub and genv2.BresxHub.HUD then
+          pcall(function() genv2.BresxHub.HUD:Destroy() end)
         end
 
-        genv2.__KsHubLastError = nil
-        genv2.KsHub = {executed = true, at = os.time(), JobId = game.JobId, runId = currentRunId}
+        genv2.__BresxHubLastError = nil
+        genv2.BresxHub = {executed = true, at = os.time(), JobId = game.JobId, runId = currentRunId}
 
         _G.NR = Config.BlackScreen == true
 
@@ -421,18 +423,18 @@ end
           local flag2 = os.time() >= 1756319996
           local flag3 = false
           local function isHopTeleportBusy()
-            return (genv2.__KsHubTeleportBusyRunId == currentRunId)
-              or ((tonumber(genv2.__KsHubTeleportSuppressUntil) or 0) > os.clock())
+            return (genv2.__BresxHubTeleportBusyRunId == currentRunId)
+              or ((tonumber(genv2.__BresxHubTeleportSuppressUntil) or 0) > os.clock())
           end
 
           local function fn17()
             if flag3
-              or (genv2.__KsHubRunId ~= currentRunId)
+              or (genv2.__BresxHubRunId ~= currentRunId)
               or isHopTeleportBusy() then
               return
             end
             flag3 = true
-            genv2.__KsHubReconnectBusyRunId = currentRunId
+            genv2.__BresxHubReconnectBusyRunId = currentRunId
 
             task.spawn(function()
               local teleportService = game:GetService("TeleportService")
@@ -441,18 +443,18 @@ end
               end)
               task.wait(6)
 
-              if (genv2.__KsHubRunId == currentRunId)
-                and (genv2.__KsHubTeleportBusyRunId ~= currentRunId) then
+              if (genv2.__BresxHubRunId == currentRunId)
+                and (genv2.__BresxHubTeleportBusyRunId ~= currentRunId) then
                 pcall(function()
                   teleportService:Teleport(game.PlaceId, game:GetService("Players").LocalPlayer)
                 end)
               end
 
               task.wait(3)
-              if genv2.__KsHubReconnectBusyRunId == currentRunId then
-                genv2.__KsHubReconnectBusyRunId = nil
+              if genv2.__BresxHubReconnectBusyRunId == currentRunId then
+                genv2.__BresxHubReconnectBusyRunId = nil
               end
-              if genv2.__KsHubRunId == currentRunId then
+              if genv2.__BresxHubRunId == currentRunId then
                 flag3 = false
               end
             end)
@@ -461,7 +463,7 @@ end
           UnifiedReconnect = fn17
 
           CheckKick = function(arg)
-            if genv2.__KsHubRunId ~= currentRunId then
+            if genv2.__BresxHubRunId ~= currentRunId then
               return
             end
             local ok, name = pcall(function()
@@ -487,7 +489,7 @@ end
           local flag4 = false
 
           game:GetService("LogService").MessageOut:Connect(function(arg)
-            if genv2.__KsHubRunId ~= currentRunId then
+            if genv2.__BresxHubRunId ~= currentRunId then
               return
             end
             local securityKickOrErrorLog = ((type(arg) ~= "string") and "") or (arg:lower() or "")
@@ -698,21 +700,91 @@ end
             end
 
             pcall(function()
-              game:GetService("CoreGui"):FindFirstChild("KsHub_HUD"):Destroy()
+              game:GetService("CoreGui"):FindFirstChild("BresxHub_HUD"):Destroy()
             end)
 
             pcall(function()
-              playerGui:FindFirstChild("KsHub_HUD"):Destroy()
+              playerGui:FindFirstChild("BresxHub_HUD"):Destroy()
             end)
 
-            if Lighting_:FindFirstChild("KsHubBlur") then
-              Lighting_.KsHubBlur:Destroy()
+            if Lighting_:FindFirstChild("BresxHubBlur") then
+              Lighting_.BresxHubBlur:Destroy()
             end
 
-            local ScreenGui = fn24("ScreenGui", {Name = "KsHub_HUD", Parent = playerGui, DisplayOrder = 999999, IgnoreGuiInset = true, ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling})
-            if genv2 and type(genv2) == "table" and genv2.KsHub then genv2.KsHub.HUD = ScreenGui end
+            local ScreenGui = fn24("ScreenGui", {Name = "BresxHub_HUD", Parent = playerGui, DisplayOrder = 999999, IgnoreGuiInset = true, ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling})
+            if genv2 and type(genv2) == "table" and genv2.BresxHub then genv2.BresxHub.HUD = ScreenGui end
 
-            local BlurEffect = fn24("BlurEffect", {Name = "KsHubBlur", Parent = Lighting_, Size = 0})
+
+            -- Fly: Config.Fly toggles, Config.FlySpeed sets speed (default 300).
+            -- AssemblyLinearVelocity driven off camera look vector + WASD, RenderStepped for smooth movement.
+            -- Catches: server-side anti-fly (raycast/velocity sanity checks) will rubber-band this; purely
+            -- client visual/movement override, no remote calls made.
+            do
+              local flyConn
+              local bodyVel
+              local function stopFly()
+                if flyConn then flyConn:Disconnect() flyConn = nil end
+                if bodyVel then bodyVel:Destroy() bodyVel = nil end
+                local char = LocalPlayer.Character
+                local hum = char and char:FindFirstChildOfClass("Humanoid")
+                if hum then hum.PlatformStand = false end
+              end
+              local function startFly()
+                stopFly()
+                local char = LocalPlayer.Character
+                if not char then return end
+                local hrp = char:FindFirstChild("HumanoidRootPart")
+                local hum = char:FindFirstChildOfClass("Humanoid")
+                if not hrp or not hum then return end
+                hum.PlatformStand = true
+                bodyVel = Instance.new("BodyVelocity")
+                bodyVel.MaxForce = Vector3.new(1e9, 1e9, 1e9)
+                bodyVel.Velocity = Vector3.new(0, 0, 0)
+                bodyVel.Parent = hrp
+                flyConn = game:GetService("RunService").RenderStepped:Connect(function()
+                  if not Config.Fly then
+                    stopFly()
+                    return
+                  end
+                  local cam = Workspace.CurrentCamera
+                  if not cam or not hrp.Parent then
+                    stopFly()
+                    return
+                  end
+                  local moveDir = Vector3.new(0, 0, 0)
+                  local camCf = cam.CFrame
+                  if UserInputService:IsKeyDown(Enum.KeyCode.W) then moveDir += camCf.LookVector end
+                  if UserInputService:IsKeyDown(Enum.KeyCode.S) then moveDir -= camCf.LookVector end
+                  if UserInputService:IsKeyDown(Enum.KeyCode.A) then moveDir -= camCf.RightVector end
+                  if UserInputService:IsKeyDown(Enum.KeyCode.D) then moveDir += camCf.RightVector end
+                  if UserInputService:IsKeyDown(Enum.KeyCode.Space) then moveDir += Vector3.new(0, 1, 0) end
+                  if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then moveDir -= Vector3.new(0, 1, 0) end
+                  if moveDir.Magnitude > 0 then
+                    moveDir = moveDir.Unit
+                  end
+                  bodyVel.Velocity = moveDir * (tonumber(Config.FlySpeed) or 300)
+                end)
+              end
+              task.spawn(function()
+                local lastFly = false
+                while ScreenGui.Parent do
+                  local want = Config.Fly == true
+                  if want ~= lastFly then
+                    lastFly = want
+                    if want then startFly() else stopFly() end
+                  end
+                  task.wait(0.2)
+                end
+              end)
+              LocalPlayer.CharacterAdded:Connect(function()
+                if Config.Fly then
+                  task.wait(1)
+                  startFly()
+                end
+              end)
+            end
+
+            local BlurEffect = fn24("BlurEffect", {Name = "BresxHubBlur", Parent = Lighting_, Size = 0})
             local function applyGlassStroke(target, thickness, accentColor, topAlpha, midAlpha, botAlpha, rotation)
               local stroke = fn24("UIStroke", {Name = "Stroke", Parent = target, Color = Color3.new(1, 1, 1), Thickness = thickness or 1.2, Transparency = 0, ApplyStrokeMode = Enum.ApplyStrokeMode.Border})
               local tint = accentColor or tbl7.BorderGlass
@@ -832,7 +904,7 @@ end
             local UIGradient = islandStroke:FindFirstChildOfClass("UIGradient")
             local Frame = fn24("Frame", {Parent = TextButton, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 16, 0.5, 0), Size = UDim2.new(0, 9, 0, 9), BackgroundColor3 = tbl7.EmeraldMint, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 79, (fn24("UICorner", {CornerRadius = UDim.new(1, 0)}))})
             local Frame2 = fn24("Frame", {Parent = TextButton, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 16, 0.5, 0), Size = UDim2.new(0, 8, 0, 8), BackgroundColor3 = tbl7.EmeraldMint, BorderSizePixel = 0, ZIndex = 81, (fn24("UICorner", {CornerRadius = UDim.new(1, 0)}))})
-            local tbl12 = {Parent = TextButton, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 27, 0.5, 0), Size = UDim2.new(0, 80, 0, 22), BackgroundTransparency = 1, Font = tbl7.FontTitle, Text = "DUCK HUB", TextColor3 = tbl7.ChampagneGold}
+            local tbl12 = {Parent = TextButton, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 27, 0.5, 0), Size = UDim2.new(0, 80, 0, 22), BackgroundTransparency = 1, Font = tbl7.FontTitle, Text = "BRESX HUB", TextColor3 = tbl7.ChampagneGold}
             local textSize = (flag5 and 11) or 12
             tbl12.TextSize = textSize
             tbl12.TextXAlignment = Enum.TextXAlignment.Left
@@ -1024,7 +1096,7 @@ end
               })
             })
             fn24("Frame", {Parent = Frame6, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.new(1, -28, 0, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.87, BorderSizePixel = 0, ZIndex = 53})
-            fn24("TextLabel", {Parent = Frame6, Position = UDim2.new(0, 18, 0, 0), Size = UDim2.new(0, 110, 1, 0), BackgroundTransparency = 1, Font = tbl7.FontTitle, Text = "DUCK HUB", TextColor3 = tbl7.ChampagneGold, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
+            fn24("TextLabel", {Parent = Frame6, Position = UDim2.new(0, 18, 0, 0), Size = UDim2.new(0, 110, 1, 0), BackgroundTransparency = 1, Font = tbl7.FontTitle, Text = "BRESX HUB", TextColor3 = tbl7.ChampagneGold, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
             local tbl26 = {Parent = Frame6, Position = UDim2.new(0, 126, 0.5, -11), Size = UDim2.new(0, 74, 0, 22), BackgroundColor3 = tbl7.EmeraldMint, BackgroundTransparency = 0.84, ZIndex = 53}
             local UICorner5 = fn24("UICorner", {CornerRadius = UDim.new(1, 0)})
             local UIStroke2 = fn24("UIStroke", {Color = tbl7.EmeraldMint, Thickness = 1, Transparency = 0.48})
@@ -1413,7 +1485,7 @@ end
                 n9 = now4
 
                 pcall(function()
-                  writefile("KsHub/.tdif-" .. localPlayer3.Name, tostring(n12))
+                  writefile("BresxHub/.tdif-" .. localPlayer3.Name, tostring(n12))
                 end)
               end
 
@@ -1700,16 +1772,16 @@ end
             do
               _G.Stop = false
 
-              if not isfolder("KsHub") then
-                makefolder("KsHub")
+              if not isfolder("BresxHub") then
+                makefolder("BresxHub")
               end
 
               now3 = os.time()
               lastIdleTick = os.time()
               local n5
 
-              if isfile("KsHub" .. ("/.tdif-" .. game.Players.LocalPlayer.Name)) then
-                n5 = tonumber(readfile("KsHub" .. ("/.tdif-" .. game.Players.LocalPlayer.Name))) or 0
+              if isfile("BresxHub" .. ("/.tdif-" .. game.Players.LocalPlayer.Name)) then
+                n5 = tonumber(readfile("BresxHub" .. ("/.tdif-" .. game.Players.LocalPlayer.Name))) or 0
               else
                 n5 = 0
               end
@@ -2082,7 +2154,7 @@ end
                 end
               end
 
-              shared.KsHubEnemyWeaponCleanupVersion = (shared.KsHubEnemyWeaponCleanupVersion or 0) + 1
+              shared.BresxHubEnemyWeaponCleanupVersion = (shared.BresxHubEnemyWeaponCleanupVersion or 0) + 1
 
               setmetatable(ScriptStorage.Enemies, {__index = function(arg, arg2)
                 local v16 = Services.Workspace.Enemies:FindFirstChild(arg2)
@@ -2117,7 +2189,7 @@ end
                 return backpack
               end})
 
-              MeleeDataFile = "KsHub" .. ("/" .. (tostring(LocalPlayer.Name) .. "MeleeData"))
+              MeleeDataFile = "BresxHub" .. ("/" .. (tostring(LocalPlayer.Name) .. "MeleeData"))
 
               setmetatable(ScriptStorage.NPCs, {__index = function(arg, arg2)
                 local npCs, v16, v17
@@ -6364,7 +6436,7 @@ end
                 end
 
                 connection2 = Services.RunService.Stepped:Connect(function()
-                  if genv2.__KsHubRunId ~= currentRunId then
+                  if genv2.__BresxHubRunId ~= currentRunId then
                     if connection2 then
                       connection2:Disconnect()
                       connection2 = nil
@@ -6419,7 +6491,7 @@ end
               fn33()
               TweenController.SteppedConn = connection2
 
-              genv2.__KsHubCleanup = function()
+              genv2.__BresxHubCleanup = function()
                 pcall(function()
                   if TweenController and TweenController.ClearGhost then
                     TweenController.ClearGhost()
@@ -7628,7 +7700,7 @@ end
                 v19 = arg2
                 v20 = arg3
 
-                if genv2.__KsHubRunId ~= currentRunId then
+                if genv2.__BresxHubRunId ~= currentRunId then
                   stopTween(false)
                   return
                 end
@@ -7764,7 +7836,7 @@ end
                       end
 
                       local function fn48(deltaTime)
-                        if genv2.__KsHubRunId ~= currentRunId then
+                        if genv2.__BresxHubRunId ~= currentRunId then
                           stopTween(false)
                           return
                         end
@@ -7927,7 +7999,7 @@ end
                     end
 
                     fn48 = function(deltaTime)
-                      if genv2.__KsHubRunId ~= currentRunId then
+                      if genv2.__BresxHubRunId ~= currentRunId then
                         stopTween(false)
                         return
                       end
@@ -8051,7 +8123,7 @@ end
                   end
 
                   fn48 = function(arg4)
-                    if genv2.__KsHubRunId ~= currentRunId then
+                    if genv2.__BresxHubRunId ~= currentRunId then
                       stopTween(false)
                       return
                     end
@@ -8735,17 +8807,17 @@ end
 
                 tbl11.Attack = attack
 
-                if _G.KsHubAttackWorkerThread then
-                  pcall(task.cancel, _G.KsHubAttackWorkerThread)
-                  _G.KsHubAttackWorkerThread = nil
+                if _G.BresxHubAttackWorkerThread then
+                  pcall(task.cancel, _G.BresxHubAttackWorkerThread)
+                  _G.BresxHubAttackWorkerThread = nil
                 end
 
-                local ksHubAttackWorkerToken = {}
+                local BresxHubAttackWorkerToken = {}
                 local lastAttackWarning = -math.huge
-                _G.KsHubAttackWorkerToken = ksHubAttackWorkerToken
+                _G.BresxHubAttackWorkerToken = BresxHubAttackWorkerToken
 
-                _G.KsHubAttackWorkerThread = task.spawn(function()
-                  while _G.KsHubAttackWorkerToken == ksHubAttackWorkerToken do
+                _G.BresxHubAttackWorkerThread = task.spawn(function()
+                  while _G.BresxHubAttackWorkerToken == BresxHubAttackWorkerToken do
                     if _G.FastAttackTick then
                       local fastAttackTick = _G.FastAttackTick
 
@@ -8755,7 +8827,7 @@ end
                         end)
                         if (not ok) and ((os.clock() - lastAttackWarning) >= 5) then
                           lastAttackWarning = os.clock()
-                          warn("[Duck Hub Attack] " .. tostring(err))
+                          warn("[Bresx Hub Attack] " .. tostring(err))
                         end
 
                         task.wait(0.025)
@@ -8968,11 +9040,11 @@ end
                 end
               end
 
-              shared.KsHubGrabCleanupVersion = (shared.KsHubGrabCleanupVersion or 0) + 1
-              local ksHubGrabCleanupVersion = shared.KsHubGrabCleanupVersion
+              shared.BresxHubGrabCleanupVersion = (shared.BresxHubGrabCleanupVersion or 0) + 1
+              local BresxHubGrabCleanupVersion = shared.BresxHubGrabCleanupVersion
 
               task.spawn(function()
-                while shared.KsHubGrabCleanupVersion == ksHubGrabCleanupVersion do
+                while shared.BresxHubGrabCleanupVersion == BresxHubGrabCleanupVersion do
                   if not _G.Stop then
                     CombatController.CleanupGrabbed()
                     fn37()
@@ -11164,7 +11236,7 @@ end
               local redeemedCount = 0
 
               for _, v15 in ipairs(tbl) do
-                if _G.Stop or (genv2.__KsHubRunId ~= currentRunId) then
+                if _G.Stop or (genv2.__BresxHubRunId ~= currentRunId) then
                   break
                 end
 
@@ -11204,7 +11276,7 @@ end
             task.spawn(function()
               task.wait(3)
 
-              while (not _G.Stop) and (genv2.__KsHubRunId == currentRunId) do
+              while (not _G.Stop) and (genv2.__BresxHubRunId == currentRunId) do
                 if not expCodesSessionDone then
                   pcall(fn33)
                 end
@@ -12410,8 +12482,8 @@ end
                 genv3 = getgenv() or _G
               end
 
-              genv3.KsHubMeleeBuyPending = genv3.KsHubMeleeBuyPending or {}
-              return genv3.KsHubMeleeBuyPending
+              genv3.BresxHubMeleeBuyPending = genv3.BresxHubMeleeBuyPending or {}
+              return genv3.BresxHubMeleeBuyPending
             end
 
             GetMeleeBuyPending = function()
@@ -20063,16 +20135,16 @@ end
             end
 
             local function getOrCreateHopBanner()
-              local hudGui = (genv2 and genv2.KsHub and genv2.KsHub.HUD)
+              local hudGui = (genv2 and genv2.BresxHub and genv2.BresxHub.HUD)
               if (not hudGui) or (not hudGui.Parent) then
                 local pg = (type(gethui) == "function" and gethui()) or LocalPlayer:FindFirstChild("PlayerGui")
                 if not pg then
                   return nil
                 end
-                hudGui = pg:FindFirstChild("KsHub_HUD")
+                hudGui = pg:FindFirstChild("BresxHub_HUD")
                 if not hudGui then
                   hudGui = Instance.new("ScreenGui")
-                  hudGui.Name = "KsHub_HopGui"
+                  hudGui.Name = "BresxHub_HopGui"
                   hudGui.DisplayOrder = 1000000
                   hudGui.IgnoreGuiInset = true
                   hudGui.ResetOnSpawn = false
@@ -20247,7 +20319,7 @@ end
               end
 
               for rem = countdownSeconds, 1, -1 do
-                if _G.Stop or (genv2.__KsHubRunId ~= currentRunId) then
+                if _G.Stop or (genv2.__BresxHubRunId ~= currentRunId) then
                   if banner then
                     pcall(function() banner.Visible = false end)
                   end
@@ -20309,8 +20381,8 @@ end
                 {7, 9}, {5, 9}, {12, 21}, {6, 21},
                 {9, 15}, {9, 13}, {21, 20}, {21, 14}
               }
-              local QUANTUM_TRIED_FILE = "KsHub/.qo_tried.json"
-              local QUANTUM_STREAK_FILE = "KsHub/.qo_streak.json"
+              local QUANTUM_TRIED_FILE = "BresxHub/.qo_tried.json"
+              local QUANTUM_STREAK_FILE = "BresxHub/.qo_streak.json"
               local QUANTUM_TRIED_TTL = 900
               local QUANTUM_FETCH_COOLDOWN = 15
               local QUANTUM_POST_JOIN_GRACE = 18
@@ -20420,8 +20492,8 @@ end
                   return
                 end
                 pcall(function()
-                  if not isfolder("KsHub") then
-                    makefolder("KsHub")
+                  if not isfolder("BresxHub") then
+                    makefolder("BresxHub")
                   end
                   writefile(QUANTUM_TRIED_FILE, Services.HttpService:JSONEncode(triedCache))
                 end)
@@ -20614,7 +20686,7 @@ end
                 end,
                 CanAutoHop = function(endpoint)
                   if hoppingNow or hopCountdownBusy or isHopTeleportBusy()
-                    or (genv2.__KsHubReconnectBusyRunId == currentRunId)
+                    or (genv2.__BresxHubReconnectBusyRunId == currentRunId)
                     or (not isApiEnabled(endpoint)) or isStreakPaused(endpoint) then
                     return false
                   end
@@ -20630,7 +20702,7 @@ end
                 end,
                 Hop = function(endpoint, label)
                   if hoppingNow or hopCountdownBusy or isHopTeleportBusy()
-                    or (genv2.__KsHubReconnectBusyRunId == currentRunId)
+                    or (genv2.__BresxHubReconnectBusyRunId == currentRunId)
                     or (not isApiEnabled(endpoint)) or isStreakPaused(endpoint) then
                     return false
                   end
@@ -20644,7 +20716,7 @@ end
                   end
                   lastFetchByEp[endpoint] = os.clock()
                   hoppingNow = true
-                  genv2.__KsHubTeleportBusyRunId = currentRunId
+                  genv2.__BresxHubTeleportBusyRunId = currentRunId
                   local teleportStarted = false
                   local attemptedTeleport = false
                   local failConn = nil
@@ -20659,7 +20731,7 @@ end
                     end
                     retryScheduled = true
                     task.delay(getEndpointCooldown(endpoint), function()
-                      if genv2.__KsHubRunId == currentRunId
+                      if genv2.__BresxHubRunId == currentRunId
                         and tostring(game.JobId or "") == sourceJobId
                         and (not isHopTeleportBusy()) then
                         QuantumApiHop.Hop(endpoint, label)
@@ -20680,10 +20752,10 @@ end
                     if (not teleportStarted) and bannerRef and bannerRef.Parent then
                       pcall(function() bannerRef.Visible = false end)
                     end
-                    if genv2.__KsHubTeleportBusyRunId == currentRunId then
-                      genv2.__KsHubTeleportBusyRunId = nil
+                    if genv2.__BresxHubTeleportBusyRunId == currentRunId then
+                      genv2.__BresxHubTeleportBusyRunId = nil
                       if attemptedTeleport then
-                        genv2.__KsHubTeleportSuppressUntil = os.clock() + 5
+                        genv2.__BresxHubTeleportSuppressUntil = os.clock() + 5
                       end
                     end
                   end
@@ -20773,8 +20845,8 @@ end
                     end
                     local maxTry = math.min(#freshCands, QUANTUM_MAX_TRIES)
                     for i = 1, maxTry do
-                      if _G.Stop or (genv2.__KsHubRunId ~= currentRunId)
-                        or (genv2.__KsHubTeleportBusyRunId ~= currentRunId) then
+                      if _G.Stop or (genv2.__BresxHubRunId ~= currentRunId)
+                        or (genv2.__BresxHubTeleportBusyRunId ~= currentRunId) then
                         return
                       end
                       local cand = freshCands[i]
@@ -20809,7 +20881,7 @@ end
                       else
                         local waitStart = os.clock()
                         while (not initFailed) and (not tpInProgress) and ((os.clock() - waitStart) < 10.0)
-                          and (genv2.__KsHubRunId == currentRunId) and (not _G.Stop) do
+                          and (genv2.__BresxHubRunId == currentRunId) and (not _G.Stop) do
                           task.wait(0.1)
                         end
                         if tpInProgress and (not initFailed) then
@@ -20845,7 +20917,7 @@ end
 
             Hop = function(arg, arg2, reasonOverride)
               if hopCountdownBusy or isHopTeleportBusy()
-                or (genv2.__KsHubReconnectBusyRunId == currentRunId) then
+                or (genv2.__BresxHubReconnectBusyRunId == currentRunId) then
                 return
               end
               local rawReason = reasonOverride or arg
@@ -20961,20 +21033,20 @@ end
             end
 
             if Config.BlockAcc then
-              local name2 = "KsHubAcc"
+              local name2 = "BresxHubAcc"
               local n5 = 0
               local n6 = 0
               local userId2 = LocalPlayer.UserId
 
               pcall(function()
-                if isfolder("KsHub/BlockAcc") then
+                if isfolder("BresxHub/BlockAcc") then
                   return
                 end
-                makefolder("KsHub/BlockAcc")
+                makefolder("BresxHub/BlockAcc")
               end)
 
               local function fn37()
-                local character, ksHubAcc, humanoidRootPart, ksHubBlockAccWeld
+                local character, BresxHubAcc, humanoidRootPart, BresxHubBlockAccWeld
                 character = LocalPlayer.Character
 
                 if not character then
@@ -20985,73 +21057,73 @@ end
                     if not character then
                       return
                     end
-                    ksHubAcc = character:FindFirstChild("KsHubAcc")
+                    BresxHubAcc = character:FindFirstChild("BresxHubAcc")
 
-                    if ksHubAcc then
-                      if ksHubAcc:IsA("BasePart") then
-                        ksHubAcc:SetAttribute("KsHubBlockAcc", true)
-                        ksHubAcc:SetAttribute("UserId", userId2)
-                        ksHubAcc:SetAttribute("UserName", LocalPlayer.Name)
-                        ksHubAcc:SetAttribute("JobId", game.JobId)
-                        ksHubAcc:SetAttribute("UpdatedAt", os.time())
+                    if BresxHubAcc then
+                      if BresxHubAcc:IsA("BasePart") then
+                        BresxHubAcc:SetAttribute("BresxHubBlockAcc", true)
+                        BresxHubAcc:SetAttribute("UserId", userId2)
+                        BresxHubAcc:SetAttribute("UserName", LocalPlayer.Name)
+                        BresxHubAcc:SetAttribute("JobId", game.JobId)
+                        BresxHubAcc:SetAttribute("UpdatedAt", os.time())
                         humanoidRootPart = character:FindFirstChild("HumanoidRootPart")
 
                         if humanoidRootPart then
-                          ksHubAcc.CFrame = humanoidRootPart.CFrame
-                          ksHubBlockAccWeld = ksHubAcc:FindFirstChild("KsHubBlockAccWeld")
+                          BresxHubAcc.CFrame = humanoidRootPart.CFrame
+                          BresxHubBlockAccWeld = BresxHubAcc:FindFirstChild("BresxHubBlockAccWeld")
 
-                          if ksHubBlockAccWeld then
-                            if (ksHubBlockAccWeld.Part0 ~= humanoidRootPart) or (ksHubBlockAccWeld.Part1 ~= ksHubAcc) then
-                              ksHubBlockAccWeld.Part0 = humanoidRootPart
-                              ksHubBlockAccWeld.Part1 = ksHubAcc
+                          if BresxHubBlockAccWeld then
+                            if (BresxHubBlockAccWeld.Part0 ~= humanoidRootPart) or (BresxHubBlockAccWeld.Part1 ~= BresxHubAcc) then
+                              BresxHubBlockAccWeld.Part0 = humanoidRootPart
+                              BresxHubBlockAccWeld.Part1 = BresxHubAcc
                             end
                           else
                             local weldConstraint = Instance.new("WeldConstraint")
-                            weldConstraint.Name = "KsHubBlockAccWeld"
+                            weldConstraint.Name = "BresxHubBlockAccWeld"
                             weldConstraint.Part0 = humanoidRootPart
-                            weldConstraint.Part1 = ksHubAcc
-                            weldConstraint.Parent = ksHubAcc
+                            weldConstraint.Part1 = BresxHubAcc
+                            weldConstraint.Parent = BresxHubAcc
                           end
                         end
 
                         return
                       end
 
-                      ksHubAcc:Destroy()
+                      BresxHubAcc:Destroy()
                     end
 
-                    ksHubAcc = Instance.new("Part")
-                    ksHubAcc.Name = name2
-                    ksHubAcc.Size = Vector3.new(0.15, 0.15, 0.15)
-                    ksHubAcc.Transparency = 1
-                    ksHubAcc.Anchored = false
-                    ksHubAcc.CanCollide = false
-                    ksHubAcc.CanTouch = false
-                    ksHubAcc.CanQuery = false
-                    ksHubAcc.Massless = true
-                    ksHubAcc.Parent = character
-                    ksHubAcc:SetAttribute("KsHubBlockAcc", true)
-                    ksHubAcc:SetAttribute("UserId", userId2)
-                    ksHubAcc:SetAttribute("UserName", LocalPlayer.Name)
-                    ksHubAcc:SetAttribute("JobId", game.JobId)
-                    ksHubAcc:SetAttribute("UpdatedAt", os.time())
+                    BresxHubAcc = Instance.new("Part")
+                    BresxHubAcc.Name = name2
+                    BresxHubAcc.Size = Vector3.new(0.15, 0.15, 0.15)
+                    BresxHubAcc.Transparency = 1
+                    BresxHubAcc.Anchored = false
+                    BresxHubAcc.CanCollide = false
+                    BresxHubAcc.CanTouch = false
+                    BresxHubAcc.CanQuery = false
+                    BresxHubAcc.Massless = true
+                    BresxHubAcc.Parent = character
+                    BresxHubAcc:SetAttribute("BresxHubBlockAcc", true)
+                    BresxHubAcc:SetAttribute("UserId", userId2)
+                    BresxHubAcc:SetAttribute("UserName", LocalPlayer.Name)
+                    BresxHubAcc:SetAttribute("JobId", game.JobId)
+                    BresxHubAcc:SetAttribute("UpdatedAt", os.time())
                     humanoidRootPart = character:FindFirstChild("HumanoidRootPart")
 
                     if humanoidRootPart then
-                      ksHubAcc.CFrame = humanoidRootPart.CFrame
-                      ksHubBlockAccWeld = ksHubAcc:FindFirstChild("KsHubBlockAccWeld")
+                      BresxHubAcc.CFrame = humanoidRootPart.CFrame
+                      BresxHubBlockAccWeld = BresxHubAcc:FindFirstChild("BresxHubBlockAccWeld")
 
-                      if ksHubBlockAccWeld then
-                        if (ksHubBlockAccWeld.Part0 ~= humanoidRootPart) or (ksHubBlockAccWeld.Part1 ~= ksHubAcc) then
-                          ksHubBlockAccWeld.Part0 = humanoidRootPart
-                          ksHubBlockAccWeld.Part1 = ksHubAcc
+                      if BresxHubBlockAccWeld then
+                        if (BresxHubBlockAccWeld.Part0 ~= humanoidRootPart) or (BresxHubBlockAccWeld.Part1 ~= BresxHubAcc) then
+                          BresxHubBlockAccWeld.Part0 = humanoidRootPart
+                          BresxHubBlockAccWeld.Part1 = BresxHubAcc
                         end
                       else
                         local weldConstraint = Instance.new("WeldConstraint")
-                        weldConstraint.Name = "KsHubBlockAccWeld"
+                        weldConstraint.Name = "BresxHubBlockAccWeld"
                         weldConstraint.Part0 = humanoidRootPart
-                        weldConstraint.Part1 = ksHubAcc
-                        weldConstraint.Parent = ksHubAcc
+                        weldConstraint.Part1 = BresxHubAcc
+                        weldConstraint.Parent = BresxHubAcc
                       end
                     end
 
@@ -21062,73 +21134,73 @@ end
                 if not character then
                   return
                 end
-                ksHubAcc = character:FindFirstChild("KsHubAcc")
+                BresxHubAcc = character:FindFirstChild("BresxHubAcc")
 
-                if ksHubAcc then
-                  if ksHubAcc:IsA("BasePart") then
-                    ksHubAcc:SetAttribute("KsHubBlockAcc", true)
-                    ksHubAcc:SetAttribute("UserId", userId2)
-                    ksHubAcc:SetAttribute("UserName", LocalPlayer.Name)
-                    ksHubAcc:SetAttribute("JobId", game.JobId)
-                    ksHubAcc:SetAttribute("UpdatedAt", os.time())
+                if BresxHubAcc then
+                  if BresxHubAcc:IsA("BasePart") then
+                    BresxHubAcc:SetAttribute("BresxHubBlockAcc", true)
+                    BresxHubAcc:SetAttribute("UserId", userId2)
+                    BresxHubAcc:SetAttribute("UserName", LocalPlayer.Name)
+                    BresxHubAcc:SetAttribute("JobId", game.JobId)
+                    BresxHubAcc:SetAttribute("UpdatedAt", os.time())
                     humanoidRootPart = character:FindFirstChild("HumanoidRootPart")
 
                     if humanoidRootPart then
-                      ksHubAcc.CFrame = humanoidRootPart.CFrame
-                      ksHubBlockAccWeld = ksHubAcc:FindFirstChild("KsHubBlockAccWeld")
+                      BresxHubAcc.CFrame = humanoidRootPart.CFrame
+                      BresxHubBlockAccWeld = BresxHubAcc:FindFirstChild("BresxHubBlockAccWeld")
 
-                      if ksHubBlockAccWeld then
-                        if (ksHubBlockAccWeld.Part0 ~= humanoidRootPart) or (ksHubBlockAccWeld.Part1 ~= ksHubAcc) then
-                          ksHubBlockAccWeld.Part0 = humanoidRootPart
-                          ksHubBlockAccWeld.Part1 = ksHubAcc
+                      if BresxHubBlockAccWeld then
+                        if (BresxHubBlockAccWeld.Part0 ~= humanoidRootPart) or (BresxHubBlockAccWeld.Part1 ~= BresxHubAcc) then
+                          BresxHubBlockAccWeld.Part0 = humanoidRootPart
+                          BresxHubBlockAccWeld.Part1 = BresxHubAcc
                         end
                       else
                         local weldConstraint = Instance.new("WeldConstraint")
-                        weldConstraint.Name = "KsHubBlockAccWeld"
+                        weldConstraint.Name = "BresxHubBlockAccWeld"
                         weldConstraint.Part0 = humanoidRootPart
-                        weldConstraint.Part1 = ksHubAcc
-                        weldConstraint.Parent = ksHubAcc
+                        weldConstraint.Part1 = BresxHubAcc
+                        weldConstraint.Parent = BresxHubAcc
                       end
                     end
 
                     return
                   end
 
-                  ksHubAcc:Destroy()
+                  BresxHubAcc:Destroy()
                 end
 
-                ksHubAcc = Instance.new("Part")
-                ksHubAcc.Name = name2
-                ksHubAcc.Size = Vector3.new(0.15, 0.15, 0.15)
-                ksHubAcc.Transparency = 1
-                ksHubAcc.Anchored = false
-                ksHubAcc.CanCollide = false
-                ksHubAcc.CanTouch = false
-                ksHubAcc.CanQuery = false
-                ksHubAcc.Massless = true
-                ksHubAcc.Parent = character
-                ksHubAcc:SetAttribute("KsHubBlockAcc", true)
-                ksHubAcc:SetAttribute("UserId", userId2)
-                ksHubAcc:SetAttribute("UserName", LocalPlayer.Name)
-                ksHubAcc:SetAttribute("JobId", game.JobId)
-                ksHubAcc:SetAttribute("UpdatedAt", os.time())
+                BresxHubAcc = Instance.new("Part")
+                BresxHubAcc.Name = name2
+                BresxHubAcc.Size = Vector3.new(0.15, 0.15, 0.15)
+                BresxHubAcc.Transparency = 1
+                BresxHubAcc.Anchored = false
+                BresxHubAcc.CanCollide = false
+                BresxHubAcc.CanTouch = false
+                BresxHubAcc.CanQuery = false
+                BresxHubAcc.Massless = true
+                BresxHubAcc.Parent = character
+                BresxHubAcc:SetAttribute("BresxHubBlockAcc", true)
+                BresxHubAcc:SetAttribute("UserId", userId2)
+                BresxHubAcc:SetAttribute("UserName", LocalPlayer.Name)
+                BresxHubAcc:SetAttribute("JobId", game.JobId)
+                BresxHubAcc:SetAttribute("UpdatedAt", os.time())
                 humanoidRootPart = character:FindFirstChild("HumanoidRootPart")
 
                 if humanoidRootPart then
-                  ksHubAcc.CFrame = humanoidRootPart.CFrame
-                  ksHubBlockAccWeld = ksHubAcc:FindFirstChild("KsHubBlockAccWeld")
+                  BresxHubAcc.CFrame = humanoidRootPart.CFrame
+                  BresxHubBlockAccWeld = BresxHubAcc:FindFirstChild("BresxHubBlockAccWeld")
 
-                  if ksHubBlockAccWeld then
-                    if (ksHubBlockAccWeld.Part0 ~= humanoidRootPart) or (ksHubBlockAccWeld.Part1 ~= ksHubAcc) then
-                      ksHubBlockAccWeld.Part0 = humanoidRootPart
-                      ksHubBlockAccWeld.Part1 = ksHubAcc
+                  if BresxHubBlockAccWeld then
+                    if (BresxHubBlockAccWeld.Part0 ~= humanoidRootPart) or (BresxHubBlockAccWeld.Part1 ~= BresxHubAcc) then
+                      BresxHubBlockAccWeld.Part0 = humanoidRootPart
+                      BresxHubBlockAccWeld.Part1 = BresxHubAcc
                     end
                   else
                     local weldConstraint = Instance.new("WeldConstraint")
-                    weldConstraint.Name = "KsHubBlockAccWeld"
+                    weldConstraint.Name = "BresxHubBlockAccWeld"
                     weldConstraint.Part0 = humanoidRootPart
-                    weldConstraint.Part1 = ksHubAcc
-                    weldConstraint.Parent = ksHubAcc
+                    weldConstraint.Part1 = BresxHubAcc
+                    weldConstraint.Parent = BresxHubAcc
                   end
                 end
 
@@ -21140,9 +21212,9 @@ end
                   local now4 = os.time()
                   local tbl = {}
 
-                  if isfile("KsHub/BlockAcc/servers.json") then
+                  if isfile("BresxHub/BlockAcc/servers.json") then
                     local ok, result = pcall(function()
-                      return Services.HttpService:JSONDecode(readfile("KsHub/BlockAcc/servers.json"))
+                      return Services.HttpService:JSONDecode(readfile("BresxHub/BlockAcc/servers.json"))
                     end)
 
                     if ok then
@@ -21166,22 +21238,22 @@ end
 
                   local tbl10 = {UserId = userId2, UserName = LocalPlayer.Name, JobId = game.JobId, PlaceId = game.PlaceId, UpdatedAt = now4}
                   accounts[tostring(userId2)] = tbl10
-                  writefile("KsHub/BlockAcc/servers.json", Services.HttpService:JSONEncode({UpdatedAt = now4, Accounts = accounts}))
+                  writefile("BresxHub/BlockAcc/servers.json", Services.HttpService:JSONEncode({UpdatedAt = now4, Accounts = accounts}))
                 end)
               end
 
               local function fn39()
                 pcall(function()
-                  if isfile("KsHub/BlockAcc/servers.json") then
+                  if isfile("BresxHub/BlockAcc/servers.json") then
                     local ok, result = pcall(function()
-                      return Services.HttpService:JSONDecode(readfile("KsHub/BlockAcc/servers.json"))
+                      return Services.HttpService:JSONDecode(readfile("BresxHub/BlockAcc/servers.json"))
                     end)
 
                     if ok then
                       if type(result) == "table" then
                         if type(result.Accounts) == "table" then
                           result.Accounts[tostring(userId2)] = nil
-                          writefile("KsHub/BlockAcc/servers.json", Services.HttpService:JSONEncode(result))
+                          writefile("BresxHub/BlockAcc/servers.json", Services.HttpService:JSONEncode(result))
                           return
                         end
                       end
@@ -21198,12 +21270,12 @@ end
 
                   if player ~= LocalPlayer then
                     if player.Character then
-                      local ksHubAcc = player.Character:FindFirstChild("KsHubAcc")
+                      local BresxHubAcc = player.Character:FindFirstChild("BresxHubAcc")
 
-                      if ksHubAcc then
-                        if ksHubAcc:GetAttribute("KsHubBlockAcc") == true then
-                          num = tonumber(ksHubAcc:GetAttribute("UserId"))
-                          num2 = tonumber(ksHubAcc:GetAttribute("UpdatedAt"))
+                      if BresxHubAcc then
+                        if BresxHubAcc:GetAttribute("BresxHubBlockAcc") == true then
+                          num = tonumber(BresxHubAcc:GetAttribute("UserId"))
+                          num2 = tonumber(BresxHubAcc:GetAttribute("UpdatedAt"))
 
                           if not num2 then
                             num2 = 0
@@ -21243,9 +21315,9 @@ end
                 local flag8 = false
 
                 pcall(function()
-                  if isfile("KsHub/BlockAcc/servers.json") then
+                  if isfile("BresxHub/BlockAcc/servers.json") then
                     local ok, result = pcall(function()
-                      return Services.HttpService:JSONDecode(readfile("KsHub/BlockAcc/servers.json"))
+                      return Services.HttpService:JSONDecode(readfile("BresxHub/BlockAcc/servers.json"))
                     end)
 
                     if ok then
@@ -21301,10 +21373,10 @@ end
 
               task.spawn(function()
                 while task.wait(4) do
-                  if (genv2.__KsHubRunId ~= currentRunId) or (not Config.BlockAcc) then
+                  if (genv2.__BresxHubRunId ~= currentRunId) or (not Config.BlockAcc) then
                     pcall(function()
                       local ch = LocalPlayer.Character
-                      local acc = ch and ch:FindFirstChild("KsHubAcc")
+                      local acc = ch and ch:FindFirstChild("BresxHubAcc")
                       if acc then
                         acc:Destroy()
                       end
@@ -21320,10 +21392,10 @@ end
 
               task.spawn(function()
                 while task.wait(4) do
-                  if (genv2.__KsHubRunId ~= currentRunId) or (not Config.BlockAcc) then
+                  if (genv2.__BresxHubRunId ~= currentRunId) or (not Config.BlockAcc) then
                     pcall(function()
                       local ch = LocalPlayer.Character
-                      local acc = ch and ch:FindFirstChild("KsHubAcc")
+                      local acc = ch and ch:FindFirstChild("BresxHubAcc")
                       if acc then
                         acc:Destroy()
                       end
@@ -21353,7 +21425,7 @@ end
             else
               pcall(function()
                 local ch = LocalPlayer.Character
-                local acc = ch and ch:FindFirstChild("KsHubAcc")
+                local acc = ch and ch:FindFirstChild("BresxHubAcc")
                 if acc then
                   acc:Destroy()
                 end
@@ -21368,7 +21440,7 @@ end
             end})
 
             LocalPlayer = game.Players.LocalPlayer
-            local str4 = "KsHub" .. ("/.storage_u_" .. tostring(LocalPlayer))
+            local str4 = "BresxHub" .. ("/.storage_u_" .. tostring(LocalPlayer))
 
             Decode = function(arg)
               return Services.HttpService:JSONDecode(arg)
@@ -21412,7 +21484,7 @@ end
 
             spawn(function()
               while task.wait(Storage.WRITE_DELAY) do
-                if genv2.__KsHubRunId ~= currentRunId then
+                if genv2.__BresxHubRunId ~= currentRunId then
                   break
                 end
                 if Storage.Dirty then
@@ -21768,9 +21840,9 @@ end
                   end
 
                   local str13 = name2 .. ("||" .. ("\nLevel : " .. (str10 .. ("\nRace : " .. (str11 .. (" [" .. (str6 .. ("]" .. ("\nFruits : " .. str12)))))))))
-                  local tbl15 = {username = "Duck Hub", avatar_url = "https://i.pinimg.com/736x/5c/56/b1/5c56b155aa6c7736f192b47787d4052a.jpg", allowed_mentions = {parse = {}}}
+                  local tbl15 = {username = "Bresx Hub", avatar_url = "https://i.pinimg.com/736x/5c/56/b1/5c56b155aa6c7736f192b47787d4052a.jpg", allowed_mentions = {parse = {}}}
                   local embeds = {}
-                  local tbl16 = {author = {name = "DUCK HUB  •  PLAYER PROFILE", icon_url = "https://i.pinimg.com/736x/5c/56/b1/5c56b155aa6c7736f192b47787d4052a.jpg"}, title = "Account Overview", description = "Username : ||" .. str13, color = 16776960}
+                  local tbl16 = {author = {name = "BRESX HUB  •  PLAYER PROFILE", icon_url = "https://i.pinimg.com/736x/5c/56/b1/5c56b155aa6c7736f192b47787d4052a.jpg"}, title = "Account Overview", description = "Username : ||" .. str13, color = 16776960}
                   local fields = {}
                   local tbl17 = {name = "Melee", value = fn39(tbl10), inline = false}
                   local tbl18 = {name = "Inventory Fruit", value = fn39(tbl11), inline = false}
@@ -21779,7 +21851,7 @@ end
                   fields[2] = tbl18
                   fields[3] = tbl19
                   tbl16.fields = fields
-                  tbl16.footer = {text = "DUCK HUB  •  Player Stats", icon_url = "https://i.pinimg.com/736x/5c/56/b1/5c56b155aa6c7736f192b47787d4052a.jpg"}
+                  tbl16.footer = {text = "BRESX HUB  •  Player Stats", icon_url = "https://i.pinimg.com/736x/5c/56/b1/5c56b155aa6c7736f192b47787d4052a.jpg"}
                   tbl16.timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ")
                   embeds[1] = tbl16
                   tbl15.embeds = embeds
@@ -21832,7 +21904,7 @@ end
               local lastSent = 0
 
               while task.wait(30) do
-                if genv2.__KsHubRunId ~= currentRunId then
+                if genv2.__BresxHubRunId ~= currentRunId then
                   break
                 end
                 if (not Config.WebhookEnabled or (type(Config.WebhookUrl) ~= "string")) or (#Config.WebhookUrl < 10) then
@@ -21902,7 +21974,7 @@ end
               end
 
               while task.wait(1) do
-                if genv2.__KsHubRunId ~= currentRunId then
+                if genv2.__BresxHubRunId ~= currentRunId then
                   break
                 end
                 local ok, result = xpcall(function()
@@ -22002,7 +22074,7 @@ end
               local deadStreak = 0
               local lastPing = -1
               while task.wait(2) do
-                if genv2.__KsHubRunId ~= currentRunId then
+                if genv2.__BresxHubRunId ~= currentRunId then
                   break
                 end
                 local recvKbps, pingVal = nil, nil
@@ -22050,7 +22122,7 @@ end
             end)
 
             while task.wait(0.25) do
-              if genv2.__KsHubRunId ~= currentRunId then
+              if genv2.__BresxHubRunId ~= currentRunId then
                 break
               end
               if Config.HopWhenIdle then
@@ -22087,12 +22159,12 @@ end
         local ok, result = xpcall(mmb, debug.traceback)
 
         if not ok then
-          genv2.__KsHubLastError = tostring(result)
-          genv2.KsHub = nil
-          warn("[Duck Hub Error]: " .. tostring(result))
+          genv2.__BresxHubLastError = tostring(result)
+          genv2.BresxHub = nil
+          warn("[Bresx Hub Error]: " .. tostring(result))
           pcall(function()
             game:GetService("StarterGui"):SetCore("SendNotification", {
-              Title = "Duck Hub Error",
+              Title = "Bresx Hub Error",
               Text = tostring(result):sub(1, 100),
               Duration = 10
             })
