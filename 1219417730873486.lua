@@ -718,19 +718,51 @@ end
             -- not a shared red/green: owned = full color/brightness, missing = same hue dimmed ~25%.
             do
               local itemIcons = {
-                {Name = "Godhuman", Image = "rbxassetid://000000000", Accent = Color3.fromRGB(26, 41, 128)},        -- navy fist art, gold "M" accent ignored (too low-contrast as a fill)
-                {Name = "Cursed Dual Katana", Image = "rbxassetid://000000000", Accent = Color3.fromRGB(139, 61, 196)}, -- purple blades
-                {Name = "Skull Guitar", Image = "rbxassetid://000000000", Accent = Color3.fromRGB(45, 212, 191)},    -- cyan/teal body
-                {Name = "Mirror Fractal", Image = "rbxassetid://000000000", Accent = Color3.fromRGB(176, 196, 222)}  -- chrome/silver-blue gradient
+                {Name = "Godhuman", Image = "rbxassetid://000000000", Url = "https://raw.githubusercontent.com/hoangnamtuphaphv-ctrl/BresxHubNokey/refs/heads/main/Godhuman.webp", File = "BresxHub/Assets/Godhuman.webp", Accent = Color3.fromRGB(26, 41, 128)},
+                {Name = "Cursed Dual Katana", Image = "rbxassetid://000000000", Url = "https://raw.githubusercontent.com/hoangnamtuphaphv-ctrl/BresxHubNokey/refs/heads/main/Cursed_Dual_Katana_Icon_%2528Old%2529.webp", File = "BresxHub/Assets/Cursed_Dual_Katana.webp", Accent = Color3.fromRGB(139, 61, 196)},
+                {Name = "Skull Guitar", Image = "rbxassetid://000000000", Url = "https://raw.githubusercontent.com/hoangnamtuphaphv-ctrl/BresxHubNokey/refs/heads/main/Skull_Guitar.webp", File = "BresxHub/Assets/Skull_Guitar.webp", Accent = Color3.fromRGB(45, 212, 191)},
+                {Name = "Mirror Fractal", Image = "rbxassetid://000000000", Url = "https://raw.githubusercontent.com/hoangnamtuphaphv-ctrl/BresxHubNokey/refs/heads/main/Mirror_Fractal.webp", File = "BresxHub/Assets/Mirror_Fractal.webp", Accent = Color3.fromRGB(176, 196, 222)}
               }
-              -- FILL: swap the four Image ids above for real rbxassetid uploads of
-              -- Godhuman.webp, Cursed_Dual_Katana_Icon.webp, Skull_Guitar.webp, Mirror_Fractal.webp.
-              -- Upload each through Studio's asset importer (bulk image import) or any decal-upload
-              -- flow you already use, then paste the resulting asset id in place of the zeros.
+
+              -- Roblox ImageLabel cannot display a GitHub URL directly. Download the images
+              -- through the executor and resolve them with getcustomasset/getsynasset.
+              -- If local asset APIs are unavailable, keep the fallback image instead.
+              do
+                local assetResolver = (type(getcustomasset) == "function" and getcustomasset)
+                  or (type(getsynasset) == "function" and getsynasset)
+                if assetResolver and type(writefile) == "function" and type(isfile) == "function" then
+                  pcall(function()
+                    if type(isfolder) == "function" and type(makefolder) == "function" and not isfolder("BresxHub") then
+                      makefolder("BresxHub")
+                    end
+                    if type(isfolder) == "function" and type(makefolder) == "function" and not isfolder("BresxHub/Assets") then
+                      makefolder("BresxHub/Assets")
+                    end
+                  end)
+
+                  for _, item in ipairs(itemIcons) do
+                    pcall(function()
+                      if not isfile(item.File) then
+                        local imageData = game:HttpGet(item.Url)
+                        if type(imageData) == "string" and #imageData > 0 then
+                          writefile(item.File, imageData)
+                        end
+                      end
+                      if isfile(item.File) then
+                        local localImage = assetResolver(item.File)
+                        if type(localImage) == "string" and #localImage > 0 then
+                          item.Image = localImage
+                        end
+                      end
+                    end)
+                  end
+                end
+              end
 
               local ItemPanel = fn24("Frame", {
                 Name = "ItemStatusPanel",
                 Parent = ScreenGui,
+                Visible = false,
                 AnchorPoint = Vector2.new(1, 1),
                 Position = UDim2.new(1, -14, 1, -14),
                 Size = UDim2.new(0, 230, 0, 44 * #itemIcons + 10),
@@ -1094,7 +1126,7 @@ end
             local n7 = (flag5 and 24) or 27
             local udim22 = UDim2.new(0.5, 0, 0, n7)
             local udim23 = UDim2.new(0.5, 0, 0.5, 0)
-            local Frame3 = fn24("Frame", {Name = "Dashboard", Parent = ScreenGui, AnchorPoint = Vector2.new(0.5, 0.5), Position = udim23, Size = UDim2.new(0, 620, 0, 448), BackgroundTransparency = 1, ClipsDescendants = false, Visible = true, ZIndex = 48})
+            local Frame3 = fn24("Frame", {Name = "Dashboard", Parent = ScreenGui, AnchorPoint = Vector2.new(0.5, 0.5), Position = udim23, Size = UDim2.new(0, 760, 0, 540), BackgroundTransparency = 1, ClipsDescendants = false, Visible = true, ZIndex = 48})
             local UIScale = fn24("UIScale", {Parent = Frame3, Scale = 1})
 
             local function fn28()
@@ -1113,7 +1145,7 @@ end
               local scale = 1
 
               if flag5 or viewportSize.X < 750 or viewportSize.Y < 500 then
-                scale = math.clamp(math.min(viewportSize.X / 700, viewportSize.Y / 500), 0.58, 0.84) or 1
+                scale = math.clamp(math.min(viewportSize.X / 820, viewportSize.Y / 580), 0.58, 0.84) or 1
               end
 
               UIScale.Scale = scale
@@ -1308,59 +1340,101 @@ end
               return card
             end
 
-            local v28 = fn30(GlassBody, UDim2.new(0, 14, 0, 54), UDim2.new(1, -28, 0, 40), tbl7.BorderGlass)
-            local tbl28 = {Parent = v28, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), Size = UDim2.new(0, 28, 0, 28), BackgroundTransparency = 1, Image = "rbxthumb://type=AvatarHeadShot&id=" .. (tostring(localPlayer3.UserId) .. "&w=150&h=150"), ZIndex = 53}
+            -- KS Hub-inspired dashboard layout:
+            -- left profile/stat column, right mission + engine + mastery + milestone grid.
+            local v28 = fn30(GlassBody, UDim2.new(0, 14, 0, 54), UDim2.new(0, 198, 0, 72), tbl7.BorderGlass)
+            local tbl28 = {Parent = v28, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), Size = UDim2.new(0, 38, 0, 38), BackgroundTransparency = 1, Image = "rbxthumb://type=AvatarHeadShot&id=" .. (tostring(localPlayer3.UserId) .. "&w=150&h=150"), ZIndex = 53}
             local UICorner7 = fn24("UICorner", {CornerRadius = UDim.new(1, 0)})
             local UIStroke4 = fn24("UIStroke", {Color = tbl7.ChampagneGold, Thickness = 1.2, Transparency = 0.35})
             tbl28[1] = UICorner7
             tbl28[2] = UIStroke4
             fn24("ImageLabel", tbl28)
-            fn24("TextLabel", {Parent = v28, Position = UDim2.new(0, 44, 0, 0), Size = UDim2.new(0.40, -46, 1, 0), BackgroundTransparency = 1, Font = tbl7.FontTitle, Text = tostring(localPlayer3.DisplayName) .. (" (@" .. (tostring(localPlayer3.Name) .. ")")), TextColor3 = tbl7.TextPure, TextSize = 12.5, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
-            local TextLabel3 = fn24("TextLabel", {Parent = v28, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.new(0.58, -12, 1, 0), BackgroundTransparency = 1, Font = tbl7.FontBody, Text = "Session: 0s | Total: 0s", TextColor3 = tbl7.ChampagneGold, TextSize = 11, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 53})
+            fn24("TextLabel", {Parent = v28, Position = UDim2.new(0, 52, 0, 7), Size = UDim2.new(1, -60, 0, 22), BackgroundTransparency = 1, Font = tbl7.FontTitle, Text = tostring(localPlayer3.DisplayName), TextColor3 = tbl7.TextPure, TextSize = 11, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
+            fn24("TextLabel", {Parent = v28, Position = UDim2.new(0, 52, 0, 27), Size = UDim2.new(1, -60, 0, 15), BackgroundTransparency = 1, Font = tbl7.FontBody, Text = "@" .. tostring(localPlayer3.Name), TextColor3 = tbl7.TextDim, TextSize = 9, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
+            local TextLabel3 = fn24("TextLabel", {Parent = v28, Position = UDim2.new(0, 10, 1, -17), Size = UDim2.new(1, -20, 0, 13), BackgroundTransparency = 1, Font = tbl7.FontBody, Text = "Session: 0s | Total: 0s", TextColor3 = tbl7.ChampagneGold, TextSize = 8, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
 
-            local v29 = fn30(GlassBody, UDim2.new(0, 14, 0, 102), UDim2.new(0, 368, 0, 140), tbl7.ChampagneGold)
-            local tbl29 = {Parent = v29, Position = UDim2.new(0, 12, 0, 10), Size = UDim2.new(0, 142, 0, 22), BackgroundColor3 = tbl7.ChampagneGold, BackgroundTransparency = 0.86, ZIndex = 53}
+            local v29 = fn30(GlassBody, UDim2.new(0, 226, 0, 54), UDim2.new(1, -240, 0, 126), tbl7.ChampagneGold)
+            local tbl29 = {Parent = v29, Position = UDim2.new(0, 12, 0, 10), Size = UDim2.new(0, 150, 0, 22), BackgroundColor3 = tbl7.ChampagneGold, BackgroundTransparency = 0.86, ZIndex = 53}
             local UICorner8 = fn24("UICorner", {CornerRadius = UDim.new(1, 0)})
             local UIStroke5 = fn24("UIStroke", {Color = tbl7.ChampagneGold, Thickness = 1, Transparency = 0.52})
             local ImageLabel3 = fn24("ImageLabel", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), Size = UDim2.new(0, 12, 0, 12), BackgroundTransparency = 1, Image = tbl.Target, ImageColor3 = tbl7.ChampagneGold, ZIndex = 54})
-            local TextLabel4 = fn24("TextLabel", {Position = UDim2.new(0, 25, 0, 0), Size = UDim2.new(1, -28, 1, 0), BackgroundTransparency = 1, Font = tbl7.FontTitle, Text = "MISSION CONTROL", TextColor3 = tbl7.ChampagneGold, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 54})
+            local TextLabel4 = fn24("TextLabel", {Position = UDim2.new(0, 25, 0, 0), Size = UDim2.new(1, -28, 1, 0), BackgroundTransparency = 1, Font = tbl7.FontTitle, Text = "ACTIVE MISSION", TextColor3 = tbl7.ChampagneGold, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 54})
             tbl29[1] = UICorner8
             tbl29[2] = UIStroke5
             tbl29[3] = ImageLabel3
             tbl29[4] = TextLabel4
             fn24("Frame", tbl29)
-            local TextLabel5 = fn24("TextLabel", {Parent = v29, Position = UDim2.new(0, 12, 0, 38), Size = UDim2.new(1, -24, 0, 94), BackgroundTransparency = 1, Font = tbl7.FontBody, Text = "...", TextColor3 = tbl7.TextPure, TextSize = 13.5, LineHeight = 1.24, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, RichText = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 53})
+            local TextLabel5 = fn24("TextLabel", {Parent = v29, Position = UDim2.new(0, 14, 0, 42), Size = UDim2.new(1, -28, 0, 72), BackgroundTransparency = 1, Font = tbl7.FontBody, Text = "...", TextColor3 = tbl7.TextPure, TextSize = 15, LineHeight = 1.22, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, RichText = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 53})
 
-            local Frame8 = fn24("Frame", {Parent = GlassBody, Position = UDim2.new(0, 390, 0, 102), Size = UDim2.new(0, 216, 0, 140), BackgroundTransparency = 1, ZIndex = 52})
-            local v30 = fn30(Frame8, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 66), tbl7.CrystalCyan)
-            fn24("ImageLabel", {Parent = v30, Position = UDim2.new(0, 10, 0, 8), Size = UDim2.new(0, 13, 0, 13), BackgroundTransparency = 1, Image = tbl.Shield, ImageColor3 = tbl7.CrystalCyan, ZIndex = 53})
-            fn24("TextLabel", {Parent = v30, Position = UDim2.new(0, 28, 0, 7), Size = UDim2.new(1, -38, 0, 14), BackgroundTransparency = 1, Font = tbl7.FontTitle, Text = "AUXILIARY TASK", TextColor3 = tbl7.CrystalCyan, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
-            local TextLabel6 = fn24("TextLabel", {Parent = v30, Position = UDim2.new(0, 10, 0, 24), Size = UDim2.new(1, -20, 0, 38), BackgroundTransparency = 1, Font = tbl7.FontBody, Text = "None", TextColor3 = tbl7.TextSub, TextSize = 11.5, LineHeight = 1.16, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 53})
+            local Frame8 = fn24("Frame", {Parent = GlassBody, Position = UDim2.new(0, 226, 0, 190), Size = UDim2.new(1, -240, 0, 78), BackgroundTransparency = 1, ZIndex = 52})
+            local v30 = fn30(Frame8, UDim2.new(0, 0, 0, 0), UDim2.new(0.5, -5, 1, 0), tbl7.CrystalCyan)
+            fn24("ImageLabel", {Parent = v30, Position = UDim2.new(0, 12, 0, 10), Size = UDim2.new(0, 15, 0, 15), BackgroundTransparency = 1, Image = tbl.Shield, ImageColor3 = tbl7.CrystalCyan, ZIndex = 53})
+            fn24("TextLabel", {Parent = v30, Position = UDim2.new(0, 34, 0, 9), Size = UDim2.new(1, -44, 0, 15), BackgroundTransparency = 1, Font = tbl7.FontTitle, Text = "AUXILIARY TASK", TextColor3 = tbl7.CrystalCyan, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
+            local TextLabel6 = fn24("TextLabel", {Parent = v30, Position = UDim2.new(0, 12, 0, 31), Size = UDim2.new(1, -24, 0, 38), BackgroundTransparency = 1, Font = tbl7.FontBody, Text = "None", TextColor3 = tbl7.TextSub, TextSize = 12, LineHeight = 1.16, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 53})
 
-            local v31 = fn30(Frame8, UDim2.new(0, 0, 0, 74), UDim2.new(1, 0, 0, 66), tbl7.EmeraldMint)
-            fn24("ImageLabel", {Parent = v31, Position = UDim2.new(0, 10, 0, 8), Size = UDim2.new(0, 13, 0, 13), BackgroundTransparency = 1, Image = tbl.Cpu, ImageColor3 = tbl7.EmeraldMint, ZIndex = 53})
-            fn24("TextLabel", {Parent = v31, Position = UDim2.new(0, 28, 0, 7), Size = UDim2.new(1, -38, 0, 14), BackgroundTransparency = 1, Font = tbl7.FontTitle, Text = "ENGINE CONTROLLER", TextColor3 = tbl7.EmeraldMint, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
-            local TextLabel7 = fn24("TextLabel", {Parent = v31, Position = UDim2.new(0, 10, 0, 24), Size = UDim2.new(1, -20, 0, 38), BackgroundTransparency = 1, Font = tbl7.FontBody, Text = "Idle", TextColor3 = tbl7.TextSub, TextSize = 12, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 53})
+            local v31 = fn30(Frame8, UDim2.new(0.5, 5, 0, 0), UDim2.new(0.5, -5, 1, 0), tbl7.EmeraldMint)
+            fn24("ImageLabel", {Parent = v31, Position = UDim2.new(0, 12, 0, 10), Size = UDim2.new(0, 15, 0, 15), BackgroundTransparency = 1, Image = tbl.Cpu, ImageColor3 = tbl7.EmeraldMint, ZIndex = 53})
+            fn24("TextLabel", {Parent = v31, Position = UDim2.new(0, 34, 0, 9), Size = UDim2.new(1, -44, 0, 15), BackgroundTransparency = 1, Font = tbl7.FontTitle, Text = "ENGINE CONTROLLER", TextColor3 = tbl7.EmeraldMint, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
+            local TextLabel7 = fn24("TextLabel", {Parent = v31, Position = UDim2.new(0, 12, 0, 31), Size = UDim2.new(1, -24, 0, 38), BackgroundTransparency = 1, Font = tbl7.FontBody, Text = "Idle", TextColor3 = tbl7.TextSub, TextSize = 12, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 53})
 
-            local Frame9 = fn24("Frame", {Parent = GlassBody, Position = UDim2.new(0, 14, 0, 250), Size = UDim2.new(1, -28, 0, 72), BackgroundTransparency = 1, ZIndex = 52})
+            local Frame9 = fn24("Frame", {Parent = GlassBody, Position = UDim2.new(0, 14, 0, 138), Size = UDim2.new(0, 198, 0, 204), BackgroundTransparency = 1, ZIndex = 52})
 
             local function fn31(arg2, arg3, arg4, arg5, arg6)
-              local v32 = fn30(Frame9, UDim2.new(0, arg2, 0, 0), UDim2.new(0, 190, 1, 0), arg3)
-              local iconBadge = fn24("Frame", {Parent = v32, Position = UDim2.new(0, 10, 0, 8), Size = UDim2.new(0, 20, 0, 20), BackgroundColor3 = arg3, BackgroundTransparency = 0.83, BorderSizePixel = 0, ZIndex = 53, (fn24("UICorner", {CornerRadius = UDim.new(0, 6)}))})
+              local v32 = fn30(Frame9, UDim2.new(0, 0, 0, arg2), UDim2.new(1, 0, 0, 62), arg3)
+              local iconBadge = fn24("Frame", {Parent = v32, Position = UDim2.new(0, 10, 0, 9), Size = UDim2.new(0, 20, 0, 20), BackgroundColor3 = arg3, BackgroundTransparency = 0.83, BorderSizePixel = 0, ZIndex = 53, (fn24("UICorner", {CornerRadius = UDim.new(0, 6)}))})
               fn24("ImageLabel", {Parent = iconBadge, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0, 12, 0, 12), BackgroundTransparency = 1, Image = arg4, ImageColor3 = arg3, ZIndex = 54})
-              fn24("TextLabel", {Parent = v32, Position = UDim2.new(0, 35, 0, 10), Size = UDim2.new(1, -44, 0, 15), BackgroundTransparency = 1, Font = tbl7.FontTitle, Text = arg5, TextColor3 = arg3, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
-              local valueLbl = fn24("TextLabel", {Parent = v32, Position = UDim2.new(0, 12, 0, 32), Size = UDim2.new(1, -24, 0, 32), BackgroundTransparency = 1, Font = tbl7.FontNumbers, Text = arg6, TextColor3 = tbl7.TextPure, TextSize = 20, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
+              fn24("TextLabel", {Parent = v32, Position = UDim2.new(0, 40, 0, 9), Size = UDim2.new(1, -50, 0, 15), BackgroundTransparency = 1, Font = tbl7.FontTitle, Text = arg5, TextColor3 = arg3, TextSize = 9.5, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
+              local valueLbl = fn24("TextLabel", {Parent = v32, Position = UDim2.new(0, 12, 0, 31), Size = UDim2.new(1, -24, 0, 25), BackgroundTransparency = 1, Font = tbl7.FontNumbers, Text = arg6, TextColor3 = tbl7.TextPure, TextSize = 19, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
               return valueLbl, v32
             end
 
             local playerLevel, levelCard = fn31(0, tbl7.EmeraldMint, tbl.Crown, "PLAYER LEVEL", "0")
-            local beliWealth, beliCard = fn31(201, tbl7.AmberGold, tbl.Coins, "BELI WEALTH", "$ 0")
-            local fragments, fragCard = fn31(402, tbl7.VividPurple, tbl.Gem, "FRAGMENTS", "0")
+            local beliWealth, beliCard = fn31(70, tbl7.AmberGold, tbl.Coins, "BELI WEALTH", "$ 0")
+            local fragments, fragCard = fn31(140, tbl7.VividPurple, tbl.Gem, "FRAGMENTS", "0")
 
-            local v32 = fn30(GlassBody, UDim2.new(0, 14, 0, 330), UDim2.new(1, -28, 0, 104), tbl7.VividPurple)
-            fn24("ImageLabel", {Parent = v32, Position = UDim2.new(0, 12, 0, 9), Size = UDim2.new(0, 14, 0, 14), BackgroundTransparency = 1, Image = tbl.Swords, ImageColor3 = tbl7.VividPurple, ZIndex = 53})
-            fn24("TextLabel", {Parent = v32, Position = UDim2.new(0, 32, 0, 9), Size = UDim2.new(1, -44, 0, 14), BackgroundTransparency = 1, Font = tbl7.FontTitle, Text = "COMBAT MASTERY / ARSENAL", TextColor3 = tbl7.VividPurple, TextSize = 10.5, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
-            local TextLabel8 = fn24("TextLabel", {Parent = v32, Position = UDim2.new(0, 14, 0, 28), Size = UDim2.new(1, -28, 0, 68), BackgroundTransparency = 1, Font = tbl7.FontBody, Text = "Scanning melee data...", TextColor3 = tbl7.TextPure, TextSize = 13, LineHeight = 1.28, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, RichText = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 53})
+            local v32 = fn30(GlassBody, UDim2.new(0, 226, 0, 280), UDim2.new(1, -240, 0, 132), tbl7.VividPurple)
+            fn24("ImageLabel", {Parent = v32, Position = UDim2.new(0, 12, 0, 10), Size = UDim2.new(0, 15, 0, 15), BackgroundTransparency = 1, Image = tbl.Swords, ImageColor3 = tbl7.VividPurple, ZIndex = 53})
+            fn24("TextLabel", {Parent = v32, Position = UDim2.new(0, 34, 0, 9), Size = UDim2.new(1, -46, 0, 15), BackgroundTransparency = 1, Font = tbl7.FontTitle, Text = "COMBAT MASTERY", TextColor3 = tbl7.VividPurple, TextSize = 10.5, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
+            local TextLabel8 = fn24("TextLabel", {Parent = v32, Position = UDim2.new(0, 14, 0, 31), Size = UDim2.new(1, -28, 0, 92), BackgroundTransparency = 1, Font = tbl7.FontBody, Text = "Scanning melee data...", TextColor3 = tbl7.TextPure, TextSize = 13, LineHeight = 1.28, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, RichText = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 53})
+
+            -- Milestone row mirrors the four KS Hub progression cards.
+            -- Replace the four 0 asset IDs with image IDs uploaded to Roblox.
+            local milestoneItems = {
+              {Name = "Godhuman", Image = "rbxassetid://0", Accent = Color3.fromRGB(255, 116, 116), Tool = "Godhuman"},
+              {Name = "Cursed Dual Katana", Image = "rbxassetid://0", Accent = Color3.fromRGB(174, 95, 220), Tool = "Cursed Dual Katana"},
+              {Name = "Skull Guitar", Image = "rbxassetid://0", Accent = Color3.fromRGB(45, 212, 191), Tool = "Skull Guitar"},
+              {Name = "Mirror Fractal", Image = "rbxassetid://0", Accent = Color3.fromRGB(176, 196, 222), Tool = "Mirror Fractal"}
+            }
+            local milestoneTitle = fn24("TextLabel", {Parent = GlassBody, Position = UDim2.new(0, 226, 0, 422), Size = UDim2.new(1, -240, 0, 18), BackgroundTransparency = 1, Font = tbl7.FontTitle, Text = "MILESTONES", TextColor3 = tbl7.CrystalCyan, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
+            local milestoneHolder = fn24("Frame", {Parent = GlassBody, Position = UDim2.new(0, 226, 0, 444), Size = UDim2.new(1, -240, 0, 78), BackgroundTransparency = 1, ZIndex = 52})
+            local milestoneRows = {}
+            for i, item in ipairs(milestoneItems) do
+              local cardWidth = (1 / 4)
+              local card = fn30(milestoneHolder, UDim2.new((i - 1) * cardWidth, (i - 1) * 5, 0, 0), UDim2.new(cardWidth, -5, 1, 0), item.Accent)
+              local iconBack = fn24("Frame", {Parent = card, Position = UDim2.new(0, 7, 0.5, -19), Size = UDim2.new(0, 38, 0, 38), BackgroundColor3 = item.Accent, BackgroundTransparency = 0.72, BorderSizePixel = 0, ZIndex = 53})
+              fn24("UICorner", {Parent = iconBack, CornerRadius = UDim.new(0, 8)})
+              local icon = fn24("ImageLabel", {Parent = iconBack, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0, 32, 0, 32), BackgroundTransparency = 1, Image = item.Image, ScaleType = Enum.ScaleType.Fit, ZIndex = 54})
+              local nameLabel = fn24("TextLabel", {Parent = card, Position = UDim2.new(0, 51, 0, 10), Size = UDim2.new(1, -56, 0, 28), BackgroundTransparency = 1, Font = tbl7.FontTitle, Text = item.Name, TextColor3 = tbl7.TextPure, TextSize = 9, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
+              local statusLabel = fn24("TextLabel", {Parent = card, Position = UDim2.new(0, 51, 1, -24), Size = UDim2.new(1, -56, 0, 16), BackgroundTransparency = 1, Font = tbl7.FontBody, Text = "CHECKING", TextColor3 = tbl7.TextDim, TextSize = 8, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
+              milestoneRows[item.Name] = {Card = card, Icon = icon, Status = statusLabel, Accent = item.Accent, Tool = item.Tool}
+            end
+            local function milestoneHasItem(name)
+              local backpack = ScriptStorage and ScriptStorage.Backpack
+              local tools = ScriptStorage and ScriptStorage.Tools
+              return (type(backpack) == "table" and backpack[name] ~= nil)
+                or (type(tools) == "table" and tools[name] ~= nil)
+            end
+            task.spawn(function()
+              while ScreenGui.Parent do
+                for name, refs in pairs(milestoneRows) do
+                  local owned = milestoneHasItem(refs.Tool)
+                  refs.Status.Text = owned and "UNLOCKED" or "LOCKED"
+                  refs.Status.TextColor3 = owned and tbl7.EmeraldMint or tbl7.TextDim
+                  refs.Card.BackgroundTransparency = owned and 0.82 or 0.91
+                end
+                task.wait(1)
+              end
+            end)
 
             for _, v33 in ipairs({v28, v29, v30, v31, v32, levelCard, beliCard, fragCard}) do
               v33.MouseEnter:Connect(function()
@@ -1406,7 +1480,7 @@ end
                 fn21(ImageLabel, {Rotation = 180}, tbl7.SpringBouncy)
                 fn25(tbl7.ChampagneGold)
                 fn26()
-                fn21(Frame3, {Position = udim23, Size = UDim2.new(0, 620, 0, 448)}, tbl7.SpringExpand)
+                fn21(Frame3, {Position = udim23, Size = UDim2.new(0, 760, 0, 540)}, tbl7.SpringExpand)
                 fn21(GlassBody, {BackgroundTransparency = 0.34}, tbl7.SpringExpand)
                 fn21(ShadowFrame1, {BackgroundTransparency = 0.80}, tbl7.SpringExpand)
                 fn21(ShadowFrame2, {BackgroundTransparency = 0.66}, tbl7.SpringExpand)
