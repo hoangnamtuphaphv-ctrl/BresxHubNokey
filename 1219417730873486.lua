@@ -8544,74 +8544,71 @@ end
               end
 
               index.GetBladeHits = function(arg, arg2, arg3)
-                local position = arg2:GetPivot().Position
-                local tbl11 = {}
-                local attackDistance = arg3 or tbl10.AttackDistance
+                -- PlockScripts-style M1 batching:
+                -- collect {Character, RootPart} pairs, pass the nearest/root
+                -- hit separately, and send the remaining pairs as extra hits.
+                local character = arg2
+                local root = character and character:FindFirstChild("HumanoidRootPart")
+                if not root then
+                  return {}
+                end
 
-                local function fn37(arg4)
-                  for _, child in ipairs(arg4:GetChildren()) do
-                    pcall(function()
-                      if child ~= arg2 then
-                        if arg:IsEntityAlive(child) then
-                          local humanoidRootPart = child:FindFirstChild(tbl10.HitboxLimbs[math.random(#tbl10.HitboxLimbs)])
-                          local v17, insert, tbl12
+                local origin = root.Position
+                local maxDistance = arg3 or tbl10.AttackDistance
+                local maxHits = 1
+                if root:FindFirstChild("Buddha") then
+                  maxHits = 6
+                end
 
-                          if humanoidRootPart then
-                            if (position - humanoidRootPart.Position).Magnitude <= attackDistance then
-                              if arg.EnemyRootPart then
-                                v17 = tbl11
-                                table.insert(tbl11, {child, humanoidRootPart})
-                                insert = table.insert
-                                tbl12 = {}
-                                if nil <= nil then
-                                  insert(tbl11, tbl12)
-                                  return
-                                end
-                                return
-                              end
+                local currentBladeHits = {}
+                local enemiesFolder = Workspace:FindFirstChild("Enemies")
+                if tbl10.AttackMobs and enemiesFolder then
+                  for _, enemy in ipairs(enemiesFolder:GetChildren()) do
+                    if #currentBladeHits >= maxHits then
+                      break
+                    end
 
-                              arg.EnemyRootPart = humanoidRootPart
-                              return
-                            end
-                          else
-                            humanoidRootPart = child:FindFirstChild("HumanoidRootPart")
-
-                            if humanoidRootPart then
-                              if (position - humanoidRootPart.Position).Magnitude <= attackDistance then
-                                if arg.EnemyRootPart then
-                                  v17 = tbl11
-                                  table.insert(tbl11, {child, humanoidRootPart})
-                                  insert = table.insert
-                                  tbl12 = {}
-                                  if nil <= nil then
-                                    insert(tbl11, tbl12)
-                                    return
-                                  end
-                                  return
-                                end
-
-                                arg.EnemyRootPart = humanoidRootPart
-                                return
-                              end
-                            end
-                          end
-                        end
-
-                        return
+                    if enemy ~= character and arg:IsEntityAlive(enemy) then
+                      local humanoid = enemy:FindFirstChildOfClass("Humanoid")
+                      local enemyRoot = enemy.PrimaryPart or enemy:FindFirstChild("HumanoidRootPart")
+                      if humanoid and humanoid.Health > 0 and enemyRoot
+                        and (origin - enemyRoot.Position).Magnitude <= maxDistance then
+                        table.insert(currentBladeHits, {enemy, enemyRoot})
                       end
-                    end)
+                    end
                   end
                 end
 
-                if tbl10.AttackMobs then
-                  pcall(fn37, Workspace.Enemies)
+                if tbl10.AttackPlayers then
+                  local charactersFolder = Workspace:FindFirstChild("Characters")
+                  if charactersFolder then
+                    for _, target in ipairs(charactersFolder:GetChildren()) do
+                      if #currentBladeHits >= maxHits then
+                        break
+                      end
+
+                      if target ~= character and arg:IsEntityAlive(target) then
+                        local humanoid = target:FindFirstChildOfClass("Humanoid")
+                        local targetRoot = target.PrimaryPart or target:FindFirstChild("HumanoidRootPart")
+                        if humanoid and humanoid.Health > 0 and targetRoot
+                          and (origin - targetRoot.Position).Magnitude <= maxDistance then
+                          table.insert(currentBladeHits, {target, targetRoot})
+                        end
+                      end
+                    end
+                  end
                 end
 
-                if tbl10.AttackPlayers then
-                  pcall(fn37, Workspace.Characters, true)
-                  return tbl11
+                arg.EnemyRootPart = nil
+                local extraHits = {}
+                if #currentBladeHits > 0 then
+                  arg.EnemyRootPart = currentBladeHits[1][2]
+                  for i = 2, #currentBladeHits do
+                    table.insert(extraHits, currentBladeHits[i])
+                  end
                 end
-                return tbl11
+
+                return extraHits
               end
 
               index.GetClosestEnemy = function(arg, arg2, arg3)
