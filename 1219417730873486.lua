@@ -9818,21 +9818,50 @@ end
                     local anchor = arg2.Anchor
 
                     if anchor then
-                      local mobs = arg2.Mobs
-                      mobs = mobs or {}
+                      local mobs = arg2.Mobs or {}
+                      arg2.Mobs = mobs
 
-                      for _, mob in ipairs(mobs) do
-                        local v17, v18 = CombatController.GetAliveMob(mob)
-
-                        if v18 then
-                          if v17 then
-                            if CombatController.CanGrabRoot(v18) then
-                              if (v18.Position - anchor.Position).Magnitude <= CombatController.GRAB_DISTANCE then
-                                CombatController.FreezeMob(mob, anchor)
-                                mob:SetAttribute("IsGrabbed", true)
-                                mob:SetAttribute("MidPoint", anchor)
+                      -- Krita++ BringMob-style cluster: gather up to six same-name
+                      -- enemies around the anchor before moving the player above it.
+                      -- This makes the nearby M1 scan hit the whole cluster, not one mob.
+                      local enemies = Services.Workspace:FindFirstChild("Enemies")
+                      if enemies then
+                        for _, candidate in ipairs(enemies:GetChildren()) do
+                          if #mobs >= CombatController.BRING_LIMIT then
+                            break
+                          end
+                          if candidate.Name == tostring(arg) and not table.find(mobs, candidate)
+                            and not candidate:GetAttribute("IgnoreGrab") then
+                            local candidateHumanoid, candidateRoot = CombatController.GetAliveMob(candidate)
+                            if candidateHumanoid and candidateRoot
+                              and (candidateRoot.Position - anchor.Position).Magnitude <= 180
+                              and CombatController.CanGrabRoot(candidateRoot) then
+                              local ownsRoot = true
+                              if type(isnetworkowner) == "function" then
+                                local okOwner, resultOwner = pcall(isnetworkowner, candidateRoot)
+                                ownsRoot = okOwner and resultOwner == true
+                              end
+                              if ownsRoot then
+                                table.insert(mobs, candidate)
                               end
                             end
+                          end
+                        end
+                      end
+
+                      for _, mob in ipairs(mobs) do
+                        local humanoid, root = CombatController.GetAliveMob(mob)
+                        if humanoid and root
+                          and (root.Position - anchor.Position).Magnitude <= CombatController.GRAB_DISTANCE then
+                          local ownsRoot = true
+                          if type(isnetworkowner) == "function" then
+                            local okOwner, resultOwner = pcall(isnetworkowner, root)
+                            ownsRoot = okOwner and resultOwner == true
+                          end
+                          if ownsRoot then
+                            CombatController.FreezeMob(mob, anchor)
+                            mob:SetAttribute("IsGrabbed", true)
+                            mob:SetAttribute("MidPoint", anchor)
                           end
                         end
                       end
