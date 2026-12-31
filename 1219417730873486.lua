@@ -743,7 +743,18 @@ end
                   for _, item in ipairs(itemIcons) do
                     pcall(function()
                       if not isfile(item.File) then
-                        local imageData = game:HttpGet(item.Url)
+                        local imageData
+                        local httpGet = (type(request) == "function" and request)
+                          or (type(http_request) == "function" and http_request)
+                          or (syn and type(syn.request) == "function" and syn.request)
+                        if httpGet then
+                          local response = httpGet({Url = item.Url, Method = "GET"})
+                          if response and (response.StatusCode == 200 or response.StatusCode == 0) then
+                            imageData = response.Body
+                          end
+                        else
+                          imageData = game:HttpGet(item.Url)
+                        end
                         if type(imageData) == "string" and #imageData > 0 then
                           writefile(item.File, imageData)
                         end
@@ -762,7 +773,7 @@ end
               local ItemPanel = fn24("Frame", {
                 Name = "ItemStatusPanel",
                 Parent = ScreenGui,
-                Visible = false,
+                Visible = true,
                 AnchorPoint = Vector2.new(1, 1),
                 Position = UDim2.new(1, -14, 1, -14),
                 Size = UDim2.new(0, 230, 0, 44 * #itemIcons + 10),
@@ -802,7 +813,7 @@ end
                   BackgroundTransparency = 1,
                   Image = item.Image,
                   ImageColor3 = Color3.new(1, 1, 1),
-                  ImageTransparency = 0.5,
+                  ImageTransparency = 0,
                   ZIndex = 92
                 })
                 fn24("TextLabel", {
