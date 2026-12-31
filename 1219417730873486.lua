@@ -8555,87 +8555,71 @@ end
 
                 return true
               end
-
-              index.GetBladeHits = function(self, character, attackDistance)
+      index.GetBladeHits = function(arg, arg2, arg3)
+    local character = arg2
     local root = character and character:FindFirstChild("HumanoidRootPart")
     if not root then
-        self.EnemyRootPart = nil
         return {}
     end
 
     local origin = root.Position
-    local maxDistance = tonumber(attackDistance)
-        or tonumber(tbl10.AttackDistance)
-        or 65
+    local maxDistance = arg3 or tbl10.AttackDistance
+    local maxHits = 6
+    local currentBladeHits = {}
 
-    local maxTargets = 6
-    local targets = {}
-    local seen = {}
+    local enemiesFolder = Workspace:FindFirstChild("Enemies")
+    if tbl10.AttackMobs and enemiesFolder then
+        for _, enemy in ipairs(enemiesFolder:GetChildren()) do
+            if #currentBladeHits >= maxHits then
+                break
+            end
 
-    local validParts = {
-        Head = true,
-        HumanoidRootPart = true,
-        UpperTorso = true,
-        LowerTorso = true,
-        Torso = true,
-
-        RightUpperArm = true,
-        RightLowerArm = true,
-        RightHand = true,
-        LeftUpperArm = true,
-        LeftLowerArm = true,
-        LeftHand = true,
-
-        RightUpperLeg = true,
-        RightLowerLeg = true,
-        RightFoot = true,
-        LeftUpperLeg = true,
-        LeftLowerLeg = true,
-        LeftFoot = true,
-    }
-
-    local function collect(folder)
-        if not folder then return end
-
-        for _, enemy in ipairs(folder:GetChildren()) do
-            if #targets >= maxTargets then break end
-
-            if enemy ~= character and not seen[enemy] then
+            if enemy ~= character and arg:IsEntityAlive(enemy) then
                 local humanoid = enemy:FindFirstChildOfClass("Humanoid")
-                local enemyRoot = enemy:FindFirstChild("HumanoidRootPart")
+                local enemyRoot = enemy.PrimaryPart or enemy:FindFirstChild("HumanoidRootPart")
 
-                if humanoid and humanoid.Health > 0 and enemyRoot then
-                    local distance = (enemyRoot.Position - origin).Magnitude
+                if humanoid and humanoid.Health > 0 and enemyRoot
+                    and (origin - enemyRoot.Position).Magnitude <= maxDistance then
+                    table.insert(currentBladeHits, {enemy, enemyRoot})
+                end
+            end
+        end
+    end
 
-                    if distance <= maxDistance then
-                        local selectedPart
-                        local closestDistance = math.huge
+    if tbl10.AttackPlayers then
+        local charactersFolder = Workspace:FindFirstChild("Characters")
+        if charactersFolder then
+            for _, target in ipairs(charactersFolder:GetChildren()) do
+                if #currentBladeHits >= maxHits then
+                    break
+                end
 
-                        for _, part in ipairs(enemy:GetChildren()) do
-                            if part:IsA("BasePart") and validParts[part.Name] then
-                                local partDistance = (part.Position - origin).Magnitude
+                if target ~= character and arg:IsEntityAlive(target) then
+                    local humanoid = target:FindFirstChildOfClass("Humanoid")
+                    local targetRoot = target.PrimaryPart or target:FindFirstChild("HumanoidRootPart")
 
-                                if partDistance < closestDistance then
-                                    closestDistance = partDistance
-                                    selectedPart = part
-                                end
-                            end
-                        end
-
-                        if selectedPart then
-                            seen[enemy] = true
-
-                            table.insert(targets, {
-                                Model = enemy,
-                                Part = selectedPart,
-                                Distance = distance
-                            })
-                        end
+                    if humanoid and humanoid.Health > 0 and targetRoot
+                        and (origin - targetRoot.Position).Magnitude <= maxDistance then
+                        table.insert(currentBladeHits, {target, targetRoot})
                     end
                 end
             end
         end
     end
+
+    arg.EnemyRootPart = nil
+    local extraHits = {}
+
+    if #currentBladeHits > 0 then
+        arg.EnemyRootPart = currentBladeHits[1][2]
+
+        for i = 2, #currentBladeHits do
+            table.insert(extraHits, currentBladeHits[i])
+        end
+    end
+
+    return extraHits
+      end
 
     if tbl10.AttackMobs then
         collect(Workspace:FindFirstChild("Enemies"))
