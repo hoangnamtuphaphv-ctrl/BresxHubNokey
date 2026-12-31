@@ -8984,19 +8984,35 @@ end
                   if _G.Stop or (not humanoid) or (humanoid.Health <= 0) or (not tool) then
                     return
                   end
+                  -- Speed Hub-style target collection: one combined list of
+                  -- {Character, Head-or-RootPart} entries within 60 studs.
                   local hits = {}
-                  for _, model in ipairs(GetAllBladeHits()) do
-                    local part = model:FindFirstChild("HumanoidRootPart")
-                    if part then
-                      table.insert(hits, {model, part})
+                  local characterRoot = character:FindFirstChild("HumanoidRootPart")
+                  if not characterRoot then
+                    return
+                  end
+                  local origin = characterRoot.Position
+
+                  local function collectTargets(folder, skipLocalCharacter)
+                    if not folder then
+                      return
+                    end
+                    for _, model in ipairs(folder:GetChildren()) do
+                      if not (skipLocalCharacter and model == character) then
+                        local targetHumanoid = model:FindFirstChildOfClass("Humanoid")
+                        local targetRoot = model:FindFirstChild("HumanoidRootPart")
+                        if targetHumanoid and targetHumanoid.Health > 0 and targetRoot
+                          and (targetRoot.Position - origin).Magnitude <= 60 then
+                          local hitPart = model:FindFirstChild("Head") or targetRoot
+                          table.insert(hits, {model, hitPart})
+                        end
+                      end
                     end
                   end
-                  for _, model in ipairs(Getplayerhit()) do
-                    local part = model:FindFirstChild("HumanoidRootPart")
-                    if part then
-                      table.insert(hits, {model, part})
-                    end
-                  end
+
+                  collectTargets(Services.Workspace:FindFirstChild("Enemies"), false)
+                  collectTargets(Services.Workspace:FindFirstChild("Characters"), true)
+
                   local primary = table.remove(hits, 1)
                   if not primary then
                     return
