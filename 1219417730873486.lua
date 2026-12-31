@@ -6685,11 +6685,24 @@ end
                       humanoidRootPart.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
 
                       if TweenController.Hovering then
-                        if TweenController.HoverCFrame then
-                          if not TweenController.Playing then
-                            humanoidRootPart.CFrame = TweenController.HoverCFrame
-                          end
+                        -- Orbit around the live mob instead of pinning the player to one fixed CFrame.
+                        local orbitTarget = TweenController.HoverOrbitTarget
+                        if orbitTarget and orbitTarget.Parent and not TweenController.Playing then
+                          local elapsed = os.clock() - (TweenController.HoverOrbitStarted or os.clock())
+                          local angle = elapsed * (TweenController.HoverOrbitSpeed or 1.15)
+                          local radius = TweenController.HoverOrbitRadius or 10
+                          local height = TweenController.HoverOrbitHeight or 25
+                          local center = orbitTarget.Position
+                          local orbitPosition = center + Vector3.new(math.cos(angle) * radius, height, math.sin(angle) * radius)
+                          TweenController.HoverCFrame = CFrame.lookAt(orbitPosition, Vector3.new(center.X, orbitPosition.Y, center.Z))
+                        elseif not orbitTarget or not orbitTarget.Parent then
+                          TweenController.HoverOrbitTarget = nil
                         end
+                        if TweenController.HoverCFrame and not TweenController.Playing then
+                          humanoidRootPart.CFrame = TweenController.HoverCFrame
+                        end
+                      else
+                        TweenController.HoverOrbitTarget = nil
                       end
 
                       for i = #TweenController.CollisionParts, 1, -1 do
@@ -11021,6 +11034,11 @@ end
                     TweenController.Create(v28, false, v23)
                   else
                     TweenController.Hovering = true
+                    TweenController.HoverOrbitTarget = humanoidRootPart2
+                    TweenController.HoverOrbitStarted = os.clock()
+                    TweenController.HoverOrbitRadius = 10
+                    TweenController.HoverOrbitHeight = math.max(18, tonumber(_G.FarmHeight) or 25)
+                    TweenController.HoverOrbitSpeed = 1.15
                     TweenController.HoverCFrame = v28
                     fn30()
                   end
