@@ -6685,24 +6685,11 @@ end
                       humanoidRootPart.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
 
                       if TweenController.Hovering then
-                        -- Orbit around the live mob instead of pinning the player to one fixed CFrame.
-                        local orbitTarget = TweenController.HoverOrbitTarget
-                        if orbitTarget and orbitTarget.Parent and not TweenController.Playing then
-                          local elapsed = os.clock() - (TweenController.HoverOrbitStarted or os.clock())
-                          local angle = elapsed * (TweenController.HoverOrbitSpeed or 1.15)
-                          local radius = TweenController.HoverOrbitRadius or 10
-                          local height = TweenController.HoverOrbitHeight or 25
-                          local center = orbitTarget.Position
-                          local orbitPosition = center + Vector3.new(math.cos(angle) * radius, height, math.sin(angle) * radius)
-                          TweenController.HoverCFrame = CFrame.lookAt(orbitPosition, Vector3.new(center.X, orbitPosition.Y, center.Z))
-                        elseif not orbitTarget or not orbitTarget.Parent then
-                          TweenController.HoverOrbitTarget = nil
+                        if TweenController.HoverCFrame then
+                          if not TweenController.Playing then
+                            humanoidRootPart.CFrame = TweenController.HoverCFrame
+                          end
                         end
-                        if TweenController.HoverCFrame and not TweenController.Playing then
-                          humanoidRootPart.CFrame = TweenController.HoverCFrame
-                        end
-                      else
-                        TweenController.HoverOrbitTarget = nil
                       end
 
                       for i = #TweenController.CollisionParts, 1, -1 do
@@ -8555,158 +8542,67 @@ end
 
                 return true
               end
-      index.GetBladeHits = function(arg, arg2, arg3)
-    local character = arg2
-    local root = character and character:FindFirstChild("HumanoidRootPart")
-    if not root then
-        return {}
-    end
 
-    local origin = root.Position
-    local maxDistance = arg3 or tbl10.AttackDistance
-    local maxHits = 6
-    local currentBladeHits = {}
-
-    local enemiesFolder = Workspace:FindFirstChild("Enemies")
-    if tbl10.AttackMobs and enemiesFolder then
-        for _, enemy in ipairs(enemiesFolder:GetChildren()) do
-            if #currentBladeHits >= maxHits then
-                break
-            end
-
-            if enemy ~= character and arg:IsEntityAlive(enemy) then
-                local humanoid = enemy:FindFirstChildOfClass("Humanoid")
-                local enemyRoot = enemy.PrimaryPart or enemy:FindFirstChild("HumanoidRootPart")
-
-                if humanoid and humanoid.Health > 0 and enemyRoot
-                    and (origin - enemyRoot.Position).Magnitude <= maxDistance then
-                    table.insert(currentBladeHits, {enemy, enemyRoot})
+              index.GetBladeHits = function(arg, arg2, arg3)
+                local character = arg2
+                local root = character and character:FindFirstChild("HumanoidRootPart")
+                if not root then
+                  arg.EnemyRootPart = nil
+                  return {}
                 end
-            end
-        end
-    end
-
-    if tbl10.AttackPlayers then
-        local charactersFolder = Workspace:FindFirstChild("Characters")
-        if charactersFolder then
-            for _, target in ipairs(charactersFolder:GetChildren()) do
-                if #currentBladeHits >= maxHits then
-                    break
-                end
-
-                if target ~= character and arg:IsEntityAlive(target) then
-                    local humanoid = target:FindFirstChildOfClass("Humanoid")
-                    local targetRoot = target.PrimaryPart or target:FindFirstChild("HumanoidRootPart")
-
-                    if humanoid and humanoid.Health > 0 and targetRoot
-                        and (origin - targetRoot.Position).Magnitude <= maxDistance then
-                        table.insert(currentBladeHits, {target, targetRoot})
-                    end
-                end
-            end
-        end
-    end
-
-    arg.EnemyRootPart = nil
-    local extraHits = {}
-
-    if #currentBladeHits > 0 then
-        arg.EnemyRootPart = currentBladeHits[1][2]
-
-        for i = 2, #currentBladeHits do
-            table.insert(extraHits, currentBladeHits[i])
-        end
-    end
-
-    return extraHits
-      end
-
-    if tbl10.AttackMobs then
-        collect(Workspace:FindFirstChild("Enemies"))
-    end
-
-    if tbl10.AttackPlayers then
-        collect(Workspace:FindFirstChild("Characters"))
-    end
-
-    table.sort(targets, function(a, b)
-        return a.Distance < b.Distance
-    end)
-
-    self.EnemyRootPart = nil
-
-    local extraHits = {}
-
-    for i, target in ipairs(targets) do
-        if i == 1 then
-            -- Mục tiêu chính
-            self.EnemyRootPart = target.Part
-        else
-            -- Các mục tiêu phụ trong cùng lần đánh
-            table.insert(extraHits, {
-                target.Model,
-                target.Part
-            })
-        end
-    end
-
-    return extraHits
-end
 
                 local origin = root.Position
-                local maxDistance = math.min(arg3 or tbl10.AttackDistance or 35, 35)
-                local maxTargets = 6
-                local targets = {}
-                local enemiesFolder = Workspace:FindFirstChild("Enemies")
+                local maxDistance = arg3 or tbl10.AttackDistance
+                local maxHits = 6
+                local currentBladeHits = {}
 
-                local function collectTargets(folder)
-                  if not folder then
-                    return
-                  end
-                  for _, enemy in ipairs(folder:GetChildren()) do
-                    if #targets >= maxTargets then
+                local enemiesFolder = Workspace:FindFirstChild("Enemies")
+                if tbl10.AttackMobs and enemiesFolder then
+                  for _, enemy in ipairs(enemiesFolder:GetChildren()) do
+                    if #currentBladeHits >= maxHits then
                       break
                     end
+
                     if enemy ~= character and arg:IsEntityAlive(enemy) then
                       local humanoid = enemy:FindFirstChildOfClass("Humanoid")
-                      local enemyRoot = enemy:FindFirstChild("HumanoidRootPart") or enemy.PrimaryPart
+                      local enemyRoot = enemy.PrimaryPart or enemy:FindFirstChild("HumanoidRootPart")
+
                       if humanoid and humanoid.Health > 0 and enemyRoot
                         and (origin - enemyRoot.Position).Magnitude <= maxDistance then
-                        local bodyParts = {}
-                        for _, part in ipairs(enemy:GetChildren()) do
-                          if part:IsA("BasePart") then
-                            table.insert(bodyParts, part)
-                          end
-                        end
-                        if #bodyParts > 0 then
-                          table.insert(targets, {Model = enemy, Root = enemyRoot, Parts = bodyParts})
+                        table.insert(currentBladeHits, {enemy, enemyRoot})
+                      end
+                    end
+                  end
+                end
+
+                if tbl10.AttackPlayers then
+                  local charactersFolder = Workspace:FindFirstChild("Characters")
+                  if charactersFolder then
+                    for _, target in ipairs(charactersFolder:GetChildren()) do
+                      if #currentBladeHits >= maxHits then
+                        break
+                      end
+
+                      if target ~= character and arg:IsEntityAlive(target) then
+                        local humanoid = target:FindFirstChildOfClass("Humanoid")
+                        local targetRoot = target.PrimaryPart or target:FindFirstChild("HumanoidRootPart")
+
+                        if humanoid and humanoid.Health > 0 and targetRoot
+                          and (origin - targetRoot.Position).Magnitude <= maxDistance then
+                          table.insert(currentBladeHits, {target, targetRoot})
                         end
                       end
                     end
                   end
                 end
 
-                if tbl10.AttackMobs then
-                  collectTargets(enemiesFolder)
-                end
-                if tbl10.AttackPlayers then
-                  collectTargets(Workspace:FindFirstChild("Characters"))
-                end
-
                 arg.EnemyRootPart = nil
                 local extraHits = {}
-                local firstHitPart = nil
-                for targetIndex, target in ipairs(targets) do
-                  local preferredPart = target.Model:FindFirstChild("Head") or target.Root
-                  if targetIndex == 1 then
-                    arg.EnemyRootPart = preferredPart
-                    firstHitPart = preferredPart
-                  end
 
-                  for _, part in ipairs(target.Parts) do
-                    if part ~= firstHitPart then
-                      table.insert(extraHits, {target.Model, part})
-                    end
+                if #currentBladeHits > 0 then
+                  arg.EnemyRootPart = currentBladeHits[1][2]
+                  for i = 2, #currentBladeHits do
+                    table.insert(extraHits, currentBladeHits[i])
                   end
                 end
 
@@ -9918,50 +9814,21 @@ end
                     local anchor = arg2.Anchor
 
                     if anchor then
-                      local mobs = arg2.Mobs or {}
-                      arg2.Mobs = mobs
-
-                      -- Krita++ BringMob-style cluster: gather up to six same-name
-                      -- enemies around the anchor before moving the player above it.
-                      -- This makes the nearby M1 scan hit the whole cluster, not one mob.
-                      local enemies = Services.Workspace:FindFirstChild("Enemies")
-                      if enemies then
-                        for _, candidate in ipairs(enemies:GetChildren()) do
-                          if #mobs >= CombatController.BRING_LIMIT then
-                            break
-                          end
-                          if candidate.Name == tostring(arg) and not table.find(mobs, candidate)
-                            and not candidate:GetAttribute("IgnoreGrab") then
-                            local candidateHumanoid, candidateRoot = CombatController.GetAliveMob(candidate)
-                            if candidateHumanoid and candidateRoot
-                              and (candidateRoot.Position - anchor.Position).Magnitude <= 180
-                              and CombatController.CanGrabRoot(candidateRoot) then
-                              local ownsRoot = true
-                              if type(isnetworkowner) == "function" then
-                                local okOwner, resultOwner = pcall(isnetworkowner, candidateRoot)
-                                ownsRoot = okOwner and resultOwner == true
-                              end
-                              if ownsRoot then
-                                table.insert(mobs, candidate)
-                              end
-                            end
-                          end
-                        end
-                      end
+                      local mobs = arg2.Mobs
+                      mobs = mobs or {}
 
                       for _, mob in ipairs(mobs) do
-                        local humanoid, root = CombatController.GetAliveMob(mob)
-                        if humanoid and root
-                          and (root.Position - anchor.Position).Magnitude <= CombatController.GRAB_DISTANCE then
-                          local ownsRoot = true
-                          if type(isnetworkowner) == "function" then
-                            local okOwner, resultOwner = pcall(isnetworkowner, root)
-                            ownsRoot = okOwner and resultOwner == true
-                          end
-                          if ownsRoot then
-                            CombatController.FreezeMob(mob, anchor)
-                            mob:SetAttribute("IsGrabbed", true)
-                            mob:SetAttribute("MidPoint", anchor)
+                        local v17, v18 = CombatController.GetAliveMob(mob)
+
+                        if v18 then
+                          if v17 then
+                            if CombatController.CanGrabRoot(v18) then
+                              if (v18.Position - anchor.Position).Magnitude <= CombatController.GRAB_DISTANCE then
+                                CombatController.FreezeMob(mob, anchor)
+                                mob:SetAttribute("IsGrabbed", true)
+                                mob:SetAttribute("MidPoint", anchor)
+                              end
+                            end
                           end
                         end
                       end
@@ -11121,28 +10988,7 @@ end
                     TweenController.Create(v28, false, v23)
                   else
                     TweenController.Hovering = true
-                    -- Keep the orbit clock while the same mob remains targeted.
-                    -- Resetting HoverOrbitStarted every attack-loop iteration pins the
-                    -- angle near zero and makes the character appear stationary.
-                    if TweenController.HoverOrbitTarget ~= humanoidRootPart2 then
-                      TweenController.HoverOrbitTarget = humanoidRootPart2
-                      TweenController.HoverOrbitStarted = os.clock()
-                    end
-                    TweenController.HoverOrbitRadius = 10
-                    TweenController.HoverOrbitHeight = math.max(18, tonumber(_G.FarmHeight) or 25)
-                    TweenController.HoverOrbitSpeed = 1.15
-                    local orbitElapsed = os.clock() - (TweenController.HoverOrbitStarted or os.clock())
-                    local orbitAngle = orbitElapsed * TweenController.HoverOrbitSpeed
-                    local orbitCenter = humanoidRootPart2.Position
-                    local orbitPosition = orbitCenter + Vector3.new(
-                      math.cos(orbitAngle) * TweenController.HoverOrbitRadius,
-                      TweenController.HoverOrbitHeight,
-                      math.sin(orbitAngle) * TweenController.HoverOrbitRadius
-                    )
-                    TweenController.HoverCFrame = CFrame.lookAt(
-                      orbitPosition,
-                      Vector3.new(orbitCenter.X, orbitPosition.Y, orbitCenter.Z)
-                    )
+                    TweenController.HoverCFrame = v28
                     fn30()
                   end
 
