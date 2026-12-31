@@ -1411,11 +1411,55 @@ end
             -- Milestone row mirrors the four KS Hub progression cards.
             -- Replace the four 0 asset IDs with image IDs uploaded to Roblox.
             local milestoneItems = {
-              {Name = "Godhuman", Image = "rbxassetid://0", Accent = Color3.fromRGB(255, 116, 116), Tool = "Godhuman"},
-              {Name = "Cursed Dual Katana", Image = "rbxassetid://0", Accent = Color3.fromRGB(174, 95, 220), Tool = "Cursed Dual Katana"},
-              {Name = "Skull Guitar", Image = "rbxassetid://0", Accent = Color3.fromRGB(45, 212, 191), Tool = "Skull Guitar"},
-              {Name = "Mirror Fractal", Image = "rbxassetid://0", Accent = Color3.fromRGB(176, 196, 222), Tool = "Mirror Fractal"}
+              {Name = "Godhuman", Image = "rbxassetid://0", Url = "https://raw.githubusercontent.com/hoangnamtuphaphv-ctrl/BresxHubNokey/refs/heads/main/Godhuman.webp", File = "BresxHub/Assets/Godhuman.webp", Accent = Color3.fromRGB(255, 116, 116), Tool = "Godhuman"},
+              {Name = "Cursed Dual Katana", Image = "rbxassetid://0", Url = "https://raw.githubusercontent.com/hoangnamtuphaphv-ctrl/BresxHubNokey/refs/heads/main/Cursed_Dual_Katana_Icon_%2528Old%2529.webp", File = "BresxHub/Assets/Cursed_Dual_Katana.webp", Accent = Color3.fromRGB(174, 95, 220), Tool = "Cursed Dual Katana"},
+              {Name = "Skull Guitar", Image = "rbxassetid://0", Url = "https://raw.githubusercontent.com/hoangnamtuphaphv-ctrl/BresxHubNokey/refs/heads/main/Skull_Guitar.webp", File = "BresxHub/Assets/Skull_Guitar.webp", Accent = Color3.fromRGB(45, 212, 191), Tool = "Skull Guitar"},
+              {Name = "Mirror Fractal", Image = "rbxassetid://0", Url = "https://raw.githubusercontent.com/hoangnamtuphaphv-ctrl/BresxHubNokey/refs/heads/main/Mirror_Fractal.webp", File = "BresxHub/Assets/Mirror_Fractal.webp", Accent = Color3.fromRGB(176, 196, 222), Tool = "Mirror Fractal"}
             }
+
+            -- Load the same GitHub icons into the milestone cards (the previous
+            -- loader was scoped to the separate corner panel, so these cards stayed blank).
+            do
+              local assetResolver = (type(getcustomasset) == "function" and getcustomasset)
+                or (type(getsynasset) == "function" and getsynasset)
+              if assetResolver and type(writefile) == "function" and type(isfile) == "function" then
+                pcall(function()
+                  if type(isfolder) == "function" and type(makefolder) == "function" and not isfolder("BresxHub") then
+                    makefolder("BresxHub")
+                  end
+                  if type(isfolder) == "function" and type(makefolder) == "function" and not isfolder("BresxHub/Assets") then
+                    makefolder("BresxHub/Assets")
+                  end
+                end)
+                for _, item in ipairs(milestoneItems) do
+                  pcall(function()
+                    if not isfile(item.File) then
+                      local imageData
+                      local httpGet = (type(request) == "function" and request)
+                        or (type(http_request) == "function" and http_request)
+                        or (syn and type(syn.request) == "function" and syn.request)
+                      if httpGet then
+                        local response = httpGet({Url = item.Url, Method = "GET"})
+                        if response and (response.StatusCode == 200 or response.StatusCode == 0) then
+                          imageData = response.Body
+                        end
+                      else
+                        imageData = game:HttpGet(item.Url)
+                      end
+                      if type(imageData) == "string" and #imageData > 0 then
+                        writefile(item.File, imageData)
+                      end
+                    end
+                    if isfile(item.File) then
+                      local localImage = assetResolver(item.File)
+                      if type(localImage) == "string" and #localImage > 0 then
+                        item.Image = localImage
+                      end
+                    end
+                  end)
+                end
+              end
+            end
             local milestoneTitle = fn24("TextLabel", {Parent = GlassBody, Position = UDim2.new(0, 226, 0, 422), Size = UDim2.new(1, -240, 0, 18), BackgroundTransparency = 1, Font = tbl7.FontTitle, Text = "MILESTONES", TextColor3 = tbl7.CrystalCyan, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
             local milestoneHolder = fn24("Frame", {Parent = GlassBody, Position = UDim2.new(0, 226, 0, 444), Size = UDim2.new(1, -240, 0, 78), BackgroundTransparency = 1, ZIndex = 52})
             local milestoneRows = {}
@@ -1424,7 +1468,7 @@ end
               local card = fn30(milestoneHolder, UDim2.new((i - 1) * cardWidth, (i - 1) * 5, 0, 0), UDim2.new(cardWidth, -5, 1, 0), item.Accent)
               local iconBack = fn24("Frame", {Parent = card, Position = UDim2.new(0, 7, 0.5, -19), Size = UDim2.new(0, 38, 0, 38), BackgroundColor3 = item.Accent, BackgroundTransparency = 0.72, BorderSizePixel = 0, ZIndex = 53})
               fn24("UICorner", {Parent = iconBack, CornerRadius = UDim.new(0, 8)})
-              local icon = fn24("ImageLabel", {Parent = iconBack, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0, 32, 0, 32), BackgroundTransparency = 1, Image = item.Image, ScaleType = Enum.ScaleType.Fit, ZIndex = 54})
+              local icon = fn24("ImageLabel", {Parent = iconBack, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0, 32, 0, 32), BackgroundTransparency = 1, Image = item.Image, ImageTransparency = 0, ScaleType = Enum.ScaleType.Fit, ZIndex = 54})
               local nameLabel = fn24("TextLabel", {Parent = card, Position = UDim2.new(0, 51, 0, 10), Size = UDim2.new(1, -56, 0, 28), BackgroundTransparency = 1, Font = tbl7.FontTitle, Text = item.Name, TextColor3 = tbl7.TextPure, TextSize = 9, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
               local statusLabel = fn24("TextLabel", {Parent = card, Position = UDim2.new(0, 51, 1, -24), Size = UDim2.new(1, -56, 0, 16), BackgroundTransparency = 1, Font = tbl7.FontBody, Text = "CHECKING", TextColor3 = tbl7.TextDim, TextSize = 8, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
               milestoneRows[item.Name] = {Card = card, Icon = icon, Status = statusLabel, Accent = item.Accent, Tool = item.Tool}
