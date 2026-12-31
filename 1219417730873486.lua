@@ -8555,7 +8555,7 @@ end
 
                 local origin = root.Position
                 local maxDistance = arg3 or tbl10.AttackDistance
-                local maxHits = 1
+                local maxHits = 6
                 if root:FindFirstChild("Buddha") then
                   maxHits = 6
                 end
