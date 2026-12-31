@@ -773,7 +773,7 @@ end
               local ItemPanel = fn24("Frame", {
                 Name = "ItemStatusPanel",
                 Parent = ScreenGui,
-                Visible = true,
+                Visible = false,
                 AnchorPoint = Vector2.new(1, 1),
                 Position = UDim2.new(1, -14, 1, -14),
                 Size = UDim2.new(0, 230, 0, 44 * #itemIcons + 10),
@@ -8544,67 +8544,69 @@ end
               end
 
               index.GetBladeHits = function(arg, arg2, arg3)
-                -- PlockScripts-style M1 batching:
-                -- collect {Character, RootPart} pairs, pass the nearest/root
-                -- hit separately, and send the remaining pairs as extra hits.
+                -- Krita++-style multi-target M1 collection, adapted to KS Hub's hit pipeline.
+                -- Scan enemies in the close attack radius, collect body parts for up to 6 mobs.
                 local character = arg2
                 local root = character and character:FindFirstChild("HumanoidRootPart")
                 if not root then
+                  arg.EnemyRootPart = nil
                   return {}
                 end
 
                 local origin = root.Position
-                local maxDistance = arg3 or tbl10.AttackDistance
-                local maxHits = 6
-                if root:FindFirstChild("Buddha") then
-                  maxHits = 6
-                end
-
-                local currentBladeHits = {}
+                local maxDistance = math.min(arg3 or tbl10.AttackDistance or 35, 35)
+                local maxTargets = 6
+                local targets = {}
                 local enemiesFolder = Workspace:FindFirstChild("Enemies")
-                if tbl10.AttackMobs and enemiesFolder then
-                  for _, enemy in ipairs(enemiesFolder:GetChildren()) do
-                    if #currentBladeHits >= maxHits then
+
+                local function collectTargets(folder)
+                  if not folder then
+                    return
+                  end
+                  for _, enemy in ipairs(folder:GetChildren()) do
+                    if #targets >= maxTargets then
                       break
                     end
-
                     if enemy ~= character and arg:IsEntityAlive(enemy) then
                       local humanoid = enemy:FindFirstChildOfClass("Humanoid")
-                      local enemyRoot = enemy.PrimaryPart or enemy:FindFirstChild("HumanoidRootPart")
+                      local enemyRoot = enemy:FindFirstChild("HumanoidRootPart") or enemy.PrimaryPart
                       if humanoid and humanoid.Health > 0 and enemyRoot
                         and (origin - enemyRoot.Position).Magnitude <= maxDistance then
-                        table.insert(currentBladeHits, {enemy, enemyRoot})
-                      end
-                    end
-                  end
-                end
-
-                if tbl10.AttackPlayers then
-                  local charactersFolder = Workspace:FindFirstChild("Characters")
-                  if charactersFolder then
-                    for _, target in ipairs(charactersFolder:GetChildren()) do
-                      if #currentBladeHits >= maxHits then
-                        break
-                      end
-
-                      if target ~= character and arg:IsEntityAlive(target) then
-                        local humanoid = target:FindFirstChildOfClass("Humanoid")
-                        local targetRoot = target.PrimaryPart or target:FindFirstChild("HumanoidRootPart")
-                        if humanoid and humanoid.Health > 0 and targetRoot
-                          and (origin - targetRoot.Position).Magnitude <= maxDistance then
-                          table.insert(currentBladeHits, {target, targetRoot})
+                        local bodyParts = {}
+                        for _, part in ipairs(enemy:GetChildren()) do
+                          if part:IsA("BasePart") then
+                            table.insert(bodyParts, part)
+                          end
+                        end
+                        if #bodyParts > 0 then
+                          table.insert(targets, {Model = enemy, Root = enemyRoot, Parts = bodyParts})
                         end
                       end
                     end
                   end
                 end
 
+                if tbl10.AttackMobs then
+                  collectTargets(enemiesFolder)
+                end
+                if tbl10.AttackPlayers then
+                  collectTargets(Workspace:FindFirstChild("Characters"))
+                end
+
                 arg.EnemyRootPart = nil
                 local extraHits = {}
-                if #currentBladeHits > 0 then
-                  arg.EnemyRootPart = currentBladeHits[1][2]
-                  for i = 2, #currentBladeHits do
-                    table.insert(extraHits, currentBladeHits[i])
+                local firstHitPart = nil
+                for targetIndex, target in ipairs(targets) do
+                  local preferredPart = target.Model:FindFirstChild("Head") or target.Root
+                  if targetIndex == 1 then
+                    arg.EnemyRootPart = preferredPart
+                    firstHitPart = preferredPart
+                  end
+
+                  for _, part in ipairs(target.Parts) do
+                    if part ~= firstHitPart then
+                      table.insert(extraHits, {target.Model, part})
+                    end
                   end
                 end
 
@@ -9507,7 +9509,8 @@ end
                 if CombatController.IsRaidActive() then
                   return CFrame.new(0, math.max(height, 20), 0)
                 end
-                return CFrame.new(0, height, 0)
+                -- Krita++ KillMonster positioning: hover above and slightly beside the target.
+                return CFrame.new(0, math.max(height, 25), 7)
               end
             end
 
