@@ -11034,12 +11034,28 @@ end
                     TweenController.Create(v28, false, v23)
                   else
                     TweenController.Hovering = true
-                    TweenController.HoverOrbitTarget = humanoidRootPart2
-                    TweenController.HoverOrbitStarted = os.clock()
+                    -- Keep the orbit clock while the same mob remains targeted.
+                    -- Resetting HoverOrbitStarted every attack-loop iteration pins the
+                    -- angle near zero and makes the character appear stationary.
+                    if TweenController.HoverOrbitTarget ~= humanoidRootPart2 then
+                      TweenController.HoverOrbitTarget = humanoidRootPart2
+                      TweenController.HoverOrbitStarted = os.clock()
+                    end
                     TweenController.HoverOrbitRadius = 10
                     TweenController.HoverOrbitHeight = math.max(18, tonumber(_G.FarmHeight) or 25)
                     TweenController.HoverOrbitSpeed = 1.15
-                    TweenController.HoverCFrame = v28
+                    local orbitElapsed = os.clock() - (TweenController.HoverOrbitStarted or os.clock())
+                    local orbitAngle = orbitElapsed * TweenController.HoverOrbitSpeed
+                    local orbitCenter = humanoidRootPart2.Position
+                    local orbitPosition = orbitCenter + Vector3.new(
+                      math.cos(orbitAngle) * TweenController.HoverOrbitRadius,
+                      TweenController.HoverOrbitHeight,
+                      math.sin(orbitAngle) * TweenController.HoverOrbitRadius
+                    )
+                    TweenController.HoverCFrame = CFrame.lookAt(
+                      orbitPosition,
+                      Vector3.new(orbitCenter.X, orbitPosition.Y, orbitCenter.Z)
+                    )
                     fn30()
                   end
 
