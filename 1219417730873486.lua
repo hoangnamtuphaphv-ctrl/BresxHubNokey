@@ -8556,15 +8556,118 @@ end
                 return true
               end
 
-              index.GetBladeHits = function(arg, arg2, arg3)
-                -- Krita++-style multi-target M1 collection, adapted to KS Hub's hit pipeline.
-                -- Scan enemies in the close attack radius, collect body parts for up to 6 mobs.
-                local character = arg2
-                local root = character and character:FindFirstChild("HumanoidRootPart")
-                if not root then
-                  arg.EnemyRootPart = nil
-                  return {}
+              index.GetBladeHits = function(self, character, attackDistance)
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    if not root then
+        self.EnemyRootPart = nil
+        return {}
+    end
+
+    local origin = root.Position
+    local maxDistance = tonumber(attackDistance)
+        or tonumber(tbl10.AttackDistance)
+        or 65
+
+    local maxTargets = 6
+    local targets = {}
+    local seen = {}
+
+    local validParts = {
+        Head = true,
+        HumanoidRootPart = true,
+        UpperTorso = true,
+        LowerTorso = true,
+        Torso = true,
+
+        RightUpperArm = true,
+        RightLowerArm = true,
+        RightHand = true,
+        LeftUpperArm = true,
+        LeftLowerArm = true,
+        LeftHand = true,
+
+        RightUpperLeg = true,
+        RightLowerLeg = true,
+        RightFoot = true,
+        LeftUpperLeg = true,
+        LeftLowerLeg = true,
+        LeftFoot = true,
+    }
+
+    local function collect(folder)
+        if not folder then return end
+
+        for _, enemy in ipairs(folder:GetChildren()) do
+            if #targets >= maxTargets then break end
+
+            if enemy ~= character and not seen[enemy] then
+                local humanoid = enemy:FindFirstChildOfClass("Humanoid")
+                local enemyRoot = enemy:FindFirstChild("HumanoidRootPart")
+
+                if humanoid and humanoid.Health > 0 and enemyRoot then
+                    local distance = (enemyRoot.Position - origin).Magnitude
+
+                    if distance <= maxDistance then
+                        local selectedPart
+                        local closestDistance = math.huge
+
+                        for _, part in ipairs(enemy:GetChildren()) do
+                            if part:IsA("BasePart") and validParts[part.Name] then
+                                local partDistance = (part.Position - origin).Magnitude
+
+                                if partDistance < closestDistance then
+                                    closestDistance = partDistance
+                                    selectedPart = part
+                                end
+                            end
+                        end
+
+                        if selectedPart then
+                            seen[enemy] = true
+
+                            table.insert(targets, {
+                                Model = enemy,
+                                Part = selectedPart,
+                                Distance = distance
+                            })
+                        end
+                    end
                 end
+            end
+        end
+    end
+
+    if tbl10.AttackMobs then
+        collect(Workspace:FindFirstChild("Enemies"))
+    end
+
+    if tbl10.AttackPlayers then
+        collect(Workspace:FindFirstChild("Characters"))
+    end
+
+    table.sort(targets, function(a, b)
+        return a.Distance < b.Distance
+    end)
+
+    self.EnemyRootPart = nil
+
+    local extraHits = {}
+
+    for i, target in ipairs(targets) do
+        if i == 1 then
+            -- Mục tiêu chính
+            self.EnemyRootPart = target.Part
+        else
+            -- Các mục tiêu phụ trong cùng lần đánh
+            table.insert(extraHits, {
+                target.Model,
+                target.Part
+            })
+        end
+    end
+
+    return extraHits
+end
 
                 local origin = root.Position
                 local maxDistance = math.min(arg3 or tbl10.AttackDistance or 35, 35)
