@@ -3234,30 +3234,36 @@ end
               task.spawn(function()
                 local assetResolver = (type(getcustomasset) == "function" and getcustomasset) or (type(getsynasset) == "function" and getsynasset)
                 local canWrite = assetResolver and type(writefile) == "function" and type(isfile) == "function"
-                if canWrite then
-                  pcall(function()
-                    if type(isfolder) == "function" and type(makefolder) == "function" and not isfolder("BresxHub") then makefolder("BresxHub") end
-                    if type(isfolder) == "function" and type(makefolder) == "function" and not isfolder("BresxHub/Assets") then makefolder("BresxHub/Assets") end
-                  end)
-                end
+                if not canWrite then return end
+                pcall(function()
+                  if type(isfolder) == "function" and type(makefolder) == "function" and not isfolder("BresxHub") then makefolder("BresxHub") end
+                  if type(isfolder) == "function" and type(makefolder) == "function" and not isfolder("BresxHub/Assets") then makefolder("BresxHub/Assets") end
+                end)
                 for i, item in ipairs(CombatMasteryOrder) do
-                  if canWrite then
-                    pcall(function()
-                      local file = "BresxHub/Assets/CombatMastery_" .. tostring(i) .. ".img"
-                      if not isfile(file) then
-                        local httpGet = (type(request) == "function" and request) or (type(http_request) == "function" and http_request) or (syn and type(syn.request) == "function" and syn.request)
-                        local data
-                        if httpGet then
-                          local response = httpGet({Url = item.Url, Method = "GET"})
-                          if response and (response.StatusCode == 200 or response.StatusCode == 0) then data = response.Body end
-                        else
-                          data = game:HttpGet(item.Url)
+                  local extension = item.Url:match("%.([%w]+)$") or "png"
+                  local file = "BresxHub/Assets/CombatMastery_" .. tostring(i) .. "." .. extension
+                  local ok, imageAsset = pcall(function()
+                    if not isfile(file) then
+                      local data
+                      local httpGet = (type(request) == "function" and request) or (type(http_request) == "function" and http_request) or (syn and type(syn.request) == "function" and syn.request)
+                      if httpGet then
+                        local response = httpGet({Url = item.Url, Method = "GET"})
+                        if response then
+                          local status = tonumber(response.StatusCode or response.Status or 0)
+                          if status == 0 or (status >= 200 and status < 300) or response.Success == true then data = response.Body end
                         end
-                        if type(data) == "string" and #data > 0 then writefile(file, data) end
                       end
-                      if isfile(file) then CombatMasteryImages[i] = assetResolver(file) end
-                    end)
+                      if (type(data) ~= "string" or #data == 0) then
+                        data = game:HttpGet(item.Url)
+                      end
+                      if type(data) == "string" and #data > 0 then writefile(file, data) end
+                    end
+                    if isfile(file) then return assetResolver(file) end
+                  end)
+                  if ok and type(imageAsset) == "string" and imageAsset ~= "" then
+                    CombatMasteryImages[i] = imageAsset
                   end
+                  task.wait(0.05)
                 end
               end)
               task.spawn(function()
