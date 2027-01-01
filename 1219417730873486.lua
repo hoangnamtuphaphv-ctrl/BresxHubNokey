@@ -1407,6 +1407,11 @@ end
             fn24("ImageLabel", {Parent = v32, Position = UDim2.new(0, 12, 0, 10), Size = UDim2.new(0, 15, 0, 15), BackgroundTransparency = 1, Image = tbl.Swords, ImageColor3 = tbl7.VividPurple, ZIndex = 53})
             fn24("TextLabel", {Parent = v32, Position = UDim2.new(0, 34, 0, 9), Size = UDim2.new(1, -46, 0, 15), BackgroundTransparency = 1, Font = tbl7.FontTitle, Text = "COMBAT MASTERY", TextColor3 = tbl7.VividPurple, TextSize = 10.5, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
             local TextLabel8 = fn24("TextLabel", {Parent = v32, Position = UDim2.new(0, 14, 0, 31), Size = UDim2.new(1, -28, 0, 92), BackgroundTransparency = 1, Font = tbl7.FontBody, Text = "Scanning melee data...", TextColor3 = tbl7.TextPure, TextSize = 13, LineHeight = 1.28, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, RichText = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 53})
+            local masteryIcon = fn24("ImageLabel", {Parent = v32, Position = UDim2.new(0, 14, 0, 52), Size = UDim2.new(0, 48, 0, 48), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Image = "", ZIndex = 54})
+            local masteryIconCorner = fn24("UICorner", {CornerRadius = UDim.new(0, 8)})
+            masteryIconCorner.Parent = masteryIcon
+            TextLabel8.Position = UDim2.new(0, 72, 0, 31)
+            TextLabel8.Size = UDim2.new(1, -84, 0, 92)
 
             -- Milestone row mirrors the four KS Hub progression cards.
             -- Replace the four 0 asset IDs with image IDs uploaded to Roblox.
@@ -3211,6 +3216,84 @@ end
               end
 
               MeleeNameAliases = {["Dark Step"] = "Black Leg", ["Water Kung Fu"] = "Fishman Karate", ["Water Kung-fu"] = "Fishman Karate", Electric = "Electro", ["Dragon Breath"] = "Dragon Claw"}
+
+              -- Combat Mastery dashboard: current equipped fighting style + 400 mastery progression.
+              local CombatMasteryOrder = {
+                {Name = "Dark Step", Key = "Black Leg", Url = "https://raw.githubusercontent.com/hoangnamtuphaphv-ctrl/BresxHubNokey/refs/heads/main/images.png"},
+                {Name = "Electric V1", Key = "Electro", Url = "https://raw.githubusercontent.com/hoangnamtuphaphv-ctrl/BresxHubNokey/refs/heads/main/images%20(1).png"},
+                {Name = "Fishman Karate V1", Key = "Fishman Karate", Url = "https://raw.githubusercontent.com/hoangnamtuphaphv-ctrl/BresxHubNokey/refs/heads/main/images%20(2).png"},
+                {Name = "Dragon Breath", Key = "Dragon Claw", Url = "https://raw.githubusercontent.com/hoangnamtuphaphv-ctrl/BresxHubNokey/refs/heads/main/Dragon_Breath.webp"},
+                {Name = "Superhuman", Key = "Superhuman", Url = "https://raw.githubusercontent.com/hoangnamtuphaphv-ctrl/BresxHubNokey/refs/heads/main/images%20(3).png"},
+                {Name = "Death Step", Key = "Death Step", Url = "https://raw.githubusercontent.com/hoangnamtuphaphv-ctrl/BresxHubNokey/refs/heads/main/Death_Step.webp"},
+                {Name = "Electric V2", Key = "Electric Claw", Url = "https://raw.githubusercontent.com/hoangnamtuphaphv-ctrl/BresxHubNokey/refs/heads/main/images.jpeg"},
+                {Name = "Fishman Karate V2", Key = "Sharkman Karate", Url = "https://raw.githubusercontent.com/hoangnamtuphaphv-ctrl/BresxHubNokey/refs/heads/main/images%20(4).png"},
+                {Name = "Dragon Talon", Key = "Dragon Talon", Url = "https://raw.githubusercontent.com/hoangnamtuphaphv-ctrl/BresxHubNokey/refs/heads/main/images%20(5).png"},
+                {Name = "Godhuman", Key = "Godhuman", Url = "https://raw.githubusercontent.com/hoangnamtuphaphv-ctrl/BresxHubNokey/refs/heads/main/Godhuman.webp"}
+              }
+              local CombatMasteryImages = {}
+              task.spawn(function()
+                local assetResolver = (type(getcustomasset) == "function" and getcustomasset) or (type(getsynasset) == "function" and getsynasset)
+                local canWrite = assetResolver and type(writefile) == "function" and type(isfile) == "function"
+                if canWrite then
+                  pcall(function()
+                    if type(isfolder) == "function" and type(makefolder) == "function" and not isfolder("BresxHub") then makefolder("BresxHub") end
+                    if type(isfolder) == "function" and type(makefolder) == "function" and not isfolder("BresxHub/Assets") then makefolder("BresxHub/Assets") end
+                  end)
+                end
+                for i, item in ipairs(CombatMasteryOrder) do
+                  if canWrite then
+                    pcall(function()
+                      local file = "BresxHub/Assets/CombatMastery_" .. tostring(i) .. ".img"
+                      if not isfile(file) then
+                        local httpGet = (type(request) == "function" and request) or (type(http_request) == "function" and http_request) or (syn and type(syn.request) == "function" and syn.request)
+                        local data
+                        if httpGet then
+                          local response = httpGet({Url = item.Url, Method = "GET"})
+                          if response and (response.StatusCode == 200 or response.StatusCode == 0) then data = response.Body end
+                        else
+                          data = game:HttpGet(item.Url)
+                        end
+                        if type(data) == "string" and #data > 0 then writefile(file, data) end
+                      end
+                      if isfile(file) then CombatMasteryImages[i] = assetResolver(file) end
+                    end)
+                  end
+                end
+              end)
+              task.spawn(function()
+                while ScreenGui and ScreenGui.Parent do
+                  local character = LocalPlayer.Character
+                  local equipped
+                  if character then
+                    for _, child in ipairs(character:GetChildren()) do
+                      if child:IsA("Tool") and child.ToolTip == "Melee" then equipped = child break end
+                    end
+                  end
+                  local displayName = "No melee equipped"
+                  local mastery = 0
+                  local currentIndex
+                  if equipped then
+                    local key = NormalizeMeleeName(equipped.Name)
+                    for i, item in ipairs(CombatMasteryOrder) do
+                      if item.Key == key or item.Name == equipped.Name then currentIndex = i break end
+                    end
+                    local level = equipped:FindFirstChild("Level")
+                    if level and level:IsA("ValueBase") then mastery = tonumber(level.Value) or 0 end
+                    if mastery <= 0 then mastery = tonumber(ScriptStorage.Melees[key]) or 0 end
+                    displayName = (currentIndex and CombatMasteryOrder[currentIndex].Name) or equipped.Name
+                  end
+                  local nextIndex = currentIndex
+                  if currentIndex and mastery >= 400 then nextIndex = math.min(currentIndex + 1, #CombatMasteryOrder) end
+                  local done = currentIndex and mastery >= 400
+                  local color = done and "#42E58A" or "#FF6262"
+                  local status = done and "MASTERED" or "IN PROGRESS"
+                  local nextName = nextIndex and CombatMasteryOrder[nextIndex].Name or "Equip a fighting style"
+                  TextLabel8.Text = string.format('<b>%s</b>  <font color="%s">%s</font>\nMastery: <font color="%s">%d / 400</font>\nNext: <b>%s</b>', displayName, color, status, color, math.clamp(math.floor(mastery), 0, 400), nextName)
+                  TextLabel8.TextColor3 = tbl7.TextPure
+                  masteryIcon.Image = (currentIndex and CombatMasteryImages[currentIndex]) or ""
+                  task.wait(0.5)
+                end
+              end)
 
               NormalizeMeleeName = function(arg)
                 local str4 = tostring(arg or "")
